@@ -1,0 +1,1552 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mapeo de movimientos reflexivos</title>
+<!-- Fonts: Bodoni Moda (display) + Manrope (body/chrome) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,700;0,6..96,800;0,6..96,900;1,6..96,700&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* ===========================================
+   THEME TOKENS (editorial: blanco + verde institucional V Coloquio / BIOpraxis)
+   Change these to re-skin the whole deck
+   =========================================== */
+:root {
+  --bg: #FFFFFF;
+  --bg-2: #F6F9F7;
+  --bg-3: #E6EEE9;
+  --ink: #1F4A3B;
+  --ink-2: #295E4C;
+  --ink-3: #4F7A69;
+  --paper: #EEF4F0;
+  --rule-soft: rgba(31, 74, 59, 0.22);
+  --stage-bg: #DCE6DF;
+  --slide-bg: #FFFFFF;
+  --serif: 'Bodoni Moda', serif;
+  --sans: 'Manrope', sans-serif;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* ===========================================
+   FIXED 16:9 STAGE: MANDATORY BASE STYLES
+   =========================================== */
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: var(--stage-bg, #000); }
+.deck-viewport { position: fixed; inset: 0; overflow: hidden; background: var(--stage-bg, #000); }
+.deck-stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; transform-origin: 0 0; background: var(--slide-bg, #fff); }
+.slide { position: absolute; inset: 0; width: 1920px; height: 1080px; overflow: hidden; display: block; visibility: hidden; opacity: 0; pointer-events: none; background: var(--slide-bg, #fff); }
+.slide.active, .slide.visible { visibility: visible; opacity: 1; pointer-events: auto; z-index: 1; }
+img, video, canvas, svg { max-width: 100%; max-height: 100%; }
+.deck-controls { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 1000; }
+@media print {
+  html, body { width: 1920px; height: auto; overflow: visible; background: #fff; }
+  .deck-viewport { position: static; overflow: visible; background: #fff; }
+  .deck-stage { position: static; width: auto; height: auto; transform: none !important; background: none; }
+  .slide { position: relative; display: block !important; visibility: visible !important; opacity: 1 !important; pointer-events: auto !important; width: 1920px; height: 1080px; break-after: page; page-break-after: always; }
+  .slide:last-child { break-after: auto; page-break-after: auto; }
+  .deck-controls, .toc-btn, .toc, .counter, .progress { display: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.2s !important; }
+}
+
+/* ===========================================
+   BASE SLIDE TYPOGRAPHY
+   =========================================== */
+.slide { color: var(--ink); font-family: var(--sans); font-weight: 500; }
+.slide.ink { background: var(--ink); color: var(--bg); }
+.pad { position: absolute; inset: 0; padding: 100px 110px 80px; display: flex; flex-direction: column; }
+
+.eyebrow { font-family: var(--sans); font-weight: 800; font-size: 24px; letter-spacing: .18em; text-transform: uppercase; }
+.hl { font-family: var(--serif); font-weight: 900; font-size: 92px; line-height: .95; letter-spacing: -.02em; }
+.hl-lg { font-family: var(--serif); font-weight: 900; font-size: 130px; line-height: .92; letter-spacing: -.02em; }
+.hl i, .hl-lg i { font-style: italic; font-weight: 700; }
+.lede { font-size: 30px; line-height: 1.45; }
+.body { font-size: 26px; line-height: 1.45; }
+.small { font-size: 22px; line-height: 1.45; }
+.cite { font-size: 20px; line-height: 1.4; font-weight: 700; letter-spacing: .02em; opacity: .8; }
+.label { font-weight: 800; font-size: 22px; letter-spacing: .12em; text-transform: uppercase; }
+
+/* 4px ink rule: the structural rhythm */
+.rule { border-top: 4px solid currentColor; }
+.head { display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; padding-bottom: 28px; border-bottom: 4px solid var(--ink); margin-bottom: 44px; }
+.head .eyebrow { white-space: nowrap; padding-bottom: 10px; }
+
+/* Tiles: strict rectangles, color-block inversion */
+.tile { padding: 36px 40px; }
+.tile.ink { background: var(--ink); color: var(--bg); }
+.tile.paper { background: var(--paper); color: var(--ink); }
+.tile .num { font-family: var(--serif); font-weight: 900; font-size: 80px; line-height: .85; }
+.tile h3 { font-family: var(--serif); font-weight: 800; font-size: 40px; line-height: 1.05; letter-spacing: -.01em; margin: 18px 0 14px; }
+.pill { display: inline-block; background: var(--ink); color: var(--bg); padding: 8px 16px; font-weight: 800; font-size: 20px; letter-spacing: .12em; text-transform: uppercase; }
+.tile.ink .pill { background: var(--bg); color: var(--ink); }
+
+/* Framed illustration */
+.frame { border: 4px solid var(--ink); background: var(--paper); overflow: hidden; }
+.frame img { display: block; width: 100%; height: 100%; object-fit: cover; max-width: none; max-height: none; }
+
+/* Double-rule ornament (signature) */
+.orn { display: flex; align-items: center; gap: 28px; }
+.orn::before, .orn::after { content: ""; flex: 1; height: 18px; border-top: 4px solid currentColor; border-bottom: 4px solid currentColor; }
+.orn span { font-family: var(--serif); font-weight: 800; font-size: 68px; line-height: 1; }
+
+/* Masthead / footline for cover + closing */
+.mast, .footl { position: absolute; left: 80px; right: 80px; display: flex; justify-content: space-between; font-weight: 700; font-size: 24px; letter-spacing: .08em; text-transform: uppercase; }
+.mast { top: 56px; border-top: 4px solid currentColor; border-bottom: 4px solid currentColor; padding: 16px 0; }
+.footl { bottom: 56px; border-top: 4px solid currentColor; padding-top: 18px; }
+
+/* ===========================================
+   MEMBRETE INSTITUCIONAL (logos de la plantilla del V Coloquio)
+   Barra blanca inferior en todas las diapositivas salvo portada y cierre,
+   que llevan los logos en su propia composición.
+   =========================================== */
+.brandbar { position: absolute; left: 0; right: 0; bottom: 0; height: 64px; z-index: 5; background: #fff; border-top: 3px solid var(--ink); display: flex; align-items: center; gap: 26px; padding: 0 40px; transition: opacity .3s ease; }
+.brandbar img { height: 42px; width: auto; max-width: none; max-height: none; display: block; }
+.brandbar img.bp { height: 40px; }
+.brandbar .sep { width: 2px; height: 34px; background: var(--rule-soft); }
+.brandbar .ev { margin-left: auto; font: 800 16px var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--ink); }
+.deck-stage.nobrand .brandbar { opacity: 0; }
+.logo-row { display: flex; align-items: center; gap: 40px; }
+.logo-row img { display: block; width: auto; max-width: none; max-height: none; }
+
+/* Tensiones (diapositiva 9): columnas como tiles que llenan el alto */
+.tn-col { display: flex; flex-direction: column; padding: 28px 34px; }
+.tn-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 4px solid currentColor; padding-bottom: 14px; }
+.tn-count { font-family: var(--serif); font-weight: 900; font-size: 40px; line-height: 1; opacity: .35; }
+.tn-row { flex: 1; display: grid; grid-template-columns: 62px 1fr; align-items: center; gap: 12px; font-size: 25px; line-height: 1.3; padding: 10px 0; border-bottom: 2px solid currentColor; border-bottom-color: color-mix(in srgb, currentColor 25%, transparent); }
+.tn-row:last-child { border-bottom: 0; }
+.tn-row b { font-family: var(--serif); font-weight: 900; font-size: 56px; line-height: 1; }
+/* ===========================================
+   SECTION OPENER (ink panel + jumbo numeral)
+   =========================================== */
+.opener { display: grid; grid-template-columns: 720px 1fr; height: calc(100% - 64px); }
+.opener .panel { background: var(--ink); color: var(--bg); position: relative; display: flex; align-items: flex-end; padding: 0 70px 40px; }
+.opener .panel .jumbo { font-family: var(--serif); font-weight: 900; font-size: 460px; line-height: .8; letter-spacing: -.04em; }
+.opener .panel .eyebrow { position: absolute; top: 70px; left: 70px; }
+.opener .right { padding: 0 110px; display: flex; flex-direction: column; justify-content: center; gap: 44px; }
+.opener .right .hl-lg { font-size: 150px; }
+
+/* ===========================================
+   ANIMATIONS (triggered by .visible on slide)
+   =========================================== */
+.reveal { opacity: 0; transform: translateY(28px); transition: opacity .8s var(--ease), transform .8s var(--ease); }
+.slide.visible .reveal { opacity: 1; transform: none; }
+.slide.visible .reveal.d1 { transition-delay: .08s; }
+.slide.visible .reveal.d2 { transition-delay: .2s; }
+.slide.visible .reveal.d3 { transition-delay: .32s; }
+.slide.visible .reveal.d4 { transition-delay: .44s; }
+.slide.visible .reveal.d5 { transition-delay: .56s; }
+.slide.visible .reveal.d6 { transition-delay: .68s; }
+.slide.visible .reveal.d7 { transition-delay: .8s; }
+.slide.visible .reveal.d8 { transition-delay: .92s; }
+.slide.visible .reveal.d9 { transition-delay: 1.04s; }
+/* Panel wipe for opener panels */
+.wipe { clip-path: inset(0 100% 0 0); transition: clip-path 1s var(--ease); }
+.slide.visible .wipe { clip-path: inset(0 0 0 0); }
+/* Bars grow from baseline */
+.bar { transform: scaleY(0); transform-origin: bottom; transition: transform 1.1s var(--ease); }
+.slide.visible .bar { transform: scaleY(1); }
+.hbar { transform: scaleX(0); transform-origin: left; transition: transform 1.1s var(--ease); }
+.slide.visible .hbar { transform: scaleX(1); }
+/* SVG line draw */
+.draw { stroke-dasharray: 1600; stroke-dashoffset: 1600; transition: stroke-dashoffset 2.2s var(--ease) .6s; }
+.slide.visible .draw { stroke-dashoffset: 0; }
+
+/* ===========================================
+   MATRIZ INTERACTIVA (slide de resultados)
+   =========================================== */
+.mx-tabs { display: flex; gap: 16px; margin-bottom: 18px; }
+.mx-tabs button { font: 800 20px/1.2 var(--sans); letter-spacing: .1em; text-transform: uppercase; text-align: left; padding: 12px 22px; border: 4px solid var(--ink); background: var(--bg); color: var(--ink); cursor: pointer; }
+.mx-tabs button small { display: block; font-weight: 700; font-size: 16px; letter-spacing: .04em; text-transform: none; margin-top: 4px; opacity: .8; }
+.mx-tabs button[aria-selected="true"] { background: var(--ink); color: var(--bg); }
+.mx-main { display: grid; grid-template-columns: 1060px 1fr; gap: 28px; flex: 1; min-height: 0; }
+.mx-side { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+.mx-minis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.mx-mini { font: inherit; text-align: left; border: 3px solid var(--ink); background: var(--bg); color: var(--ink); padding: 8px 10px 9px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+.mx-mini svg { width: 100%; height: auto; margin-bottom: 4px; }
+.mx-mini b { font-family: var(--serif); font-weight: 900; font-size: 22px; line-height: 1; }
+.mx-mini span { font-size: 14px; font-weight: 700; line-height: 1.25; }
+.mx-mini small { font-size: 12px; line-height: 1.3; opacity: .8; }
+.mx-mini[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.mx-card { border: 4px solid var(--ink); display: flex; flex-direction: column; }
+.mx-card svg { display: block; width: 100%; height: auto; flex: 1; }
+.mx-controls { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-top: 4px solid var(--ink); background: var(--paper); }
+.mx-ctl { font: 800 17px var(--sans); letter-spacing: .1em; text-transform: uppercase; padding: 10px 16px; border: 3px solid var(--ink); background: var(--bg); color: var(--ink); cursor: pointer; }
+.mx-ctl.primary { background: var(--ink); color: var(--bg); }
+.mx-ctl:disabled { opacity: .35; cursor: default; }
+.mx-progress { flex: 1; height: 10px; border: 3px solid var(--ink); }
+.mx-progress > i { display: block; height: 100%; width: 0; background: var(--ink); transition: width .5s var(--ease); }
+.mx-step { font: 700 17px var(--sans); letter-spacing: .06em; min-width: 120px; text-align: right; }
+.mx-panel { background: var(--paper); padding: 22px 26px; overflow-y: auto; min-height: 0; flex: 1; }
+.mx-panel h3 { font-family: var(--serif); font-weight: 900; font-size: 32px; line-height: 1; letter-spacing: -.01em; margin-bottom: 10px; }
+.mx-panel .meta { font-size: 19px; line-height: 1.45; margin-bottom: 14px; }
+.mx-panel .desc { font-size: 18px; line-height: 1.5; padding-left: 14px; border-left: 5px solid var(--ink); margin-bottom: 16px; }
+.mx-panel .ctxt { font-size: 18px; line-height: 1.5; margin-bottom: 14px; }
+.mx-ex { background: var(--bg); border-left: 6px solid var(--ink); padding: 14px 16px; margin-bottom: 12px; opacity: 0; transform: translateY(8px); animation: mxRise .45s var(--ease) forwards; }
+.mx-ex .top { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin-bottom: 8px; font-size: 14px; font-weight: 700; }
+.mx-chip { background: var(--ink); color: var(--bg); padding: 3px 8px; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.mx-ex p { font-size: 18px; line-height: 1.5; font-style: italic; }
+@keyframes mxRise { to { opacity: 1; transform: none; } }
+#mx .node { cursor: pointer; }
+#mx .node .disc { fill: var(--ink); stroke: #fff; stroke-width: 2; transition: transform .25s ease; }
+#mx .node .num { fill: #fff; font-family: 'Bodoni Moda', serif; font-weight: 900; pointer-events: none; }
+#mx .node .ring { fill: none; stroke: var(--ink); stroke-width: 2.5; opacity: 0; }
+#mx .node:hover .disc { transform: scale(1.12); }
+#mx .node.hidden, #mx .edge.hidden { display: none; }
+#mx .node.pop .disc { animation: mxPop .5s cubic-bezier(.2,1.4,.4,1) both; }
+#mx .node.sel .ring { animation: mxRing 1.4s ease-out infinite; }
+#mx .node.dim { opacity: .25; }
+#mx .node .disc, #mx .node .ring { transform-box: fill-box; transform-origin: center; }
+#mx .edge { fill: none; stroke: var(--ink); stroke-width: 2.4; opacity: .8; transition: opacity .3s ease, stroke-width .3s ease; }
+#mx .edge.dim { opacity: .1; }
+#mx .edge.hot { opacity: 1; stroke-width: 4; }
+@keyframes mxPop { 0% { transform: scale(0); } 100% { transform: scale(1); } }
+@keyframes mxRing { 0% { opacity: .8; transform: scale(1); } 100% { opacity: 0; transform: scale(1.9); } }
+@media (prefers-reduced-motion: reduce) { .mx-ex { animation: none; opacity: 1; transform: none; } #mx .node.pop .disc, #mx .node.sel .ring { animation: none; } }
+
+/* ===========================================
+   ÍNDICE: agenda en slide + panel flotante
+   =========================================== */
+.agenda { display: flex; flex-direction: column; flex: 1; }
+.agenda button { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: 150px 1fr auto; align-items: center; gap: 30px; padding: 12px 20px 12px 0; border-top: 4px solid var(--ink); color: var(--ink); transition: background .25s ease, color .25s ease, padding .25s ease; }
+.agenda button:last-child { border-bottom: 4px solid var(--ink); }
+.agenda button:hover, .agenda button:focus-visible { background: var(--ink); color: var(--bg); padding-left: 24px; }
+.agenda .an { font-family: var(--serif); font-weight: 900; font-size: 76px; line-height: .9; letter-spacing: -.03em; }
+.agenda .at { font-family: var(--serif); font-weight: 800; font-size: 54px; line-height: 1; letter-spacing: -.01em; }
+.agenda .ad { display: block; font-family: var(--sans); font-weight: 500; font-size: 22px; margin-top: 8px; opacity: .85; }
+.agenda .ak { font-weight: 800; font-size: 20px; letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; }
+
+.toc-btn { position: fixed; right: 96px; top: 10px; z-index: 1002; border: 0; background: var(--ink); color: #fff; font: 800 13px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; padding: 9px 14px; cursor: pointer; opacity: .9; }
+.toc-btn:hover, .toc-btn:focus-visible { opacity: 1; }
+body.toc-open .toc-btn, body.toc-open .counter { visibility: hidden; }
+.toc { position: fixed; inset: 0; z-index: 1003; background: rgba(15, 40, 32, .55); display: flex; justify-content: flex-end; opacity: 0; pointer-events: none; transition: opacity .3s ease; }
+.toc.open { opacity: 1; pointer-events: auto; }
+.toc-panel { width: min(460px, 92vw); height: 100%; overflow-y: auto; background: #fff; color: var(--ink); padding: 28px 28px 24px; transform: translateX(30px); transition: transform .35s var(--ease); font-family: var(--sans); }
+.toc.open .toc-panel { transform: none; }
+.toc-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 4px solid var(--ink); padding-bottom: 12px; margin-bottom: 6px; }
+.toc-head h2 { font: 900 34px/1 var(--serif); }
+.toc-close { border: 3px solid var(--ink); background: #fff; color: var(--ink); font: 800 12px var(--sans); letter-spacing: .12em; text-transform: uppercase; padding: 7px 10px; cursor: pointer; }
+.toc-list button { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: grid; grid-template-columns: 52px 1fr auto; gap: 12px; align-items: baseline; padding: 12px 8px; border-bottom: 2px solid var(--rule-soft); }
+.toc-list button:hover, .toc-list button:focus-visible { background: var(--paper); }
+.toc-list button.current { background: var(--ink); color: #fff; }
+.toc-list .n { font: 900 24px/1 var(--serif); }
+.toc-list .t { font-weight: 800; font-size: 16px; }
+.toc-list .d { display: block; font-weight: 500; font-size: 13px; opacity: .8; margin-top: 3px; }
+.toc-list .k { font-weight: 700; font-size: 12px; letter-spacing: .08em; opacity: .75; }
+.toc-hint { margin-top: 14px; font-size: 12px; opacity: .7; line-height: 1.5; }
+/* ===========================================
+   PRESENTER CHROME (outside slide design)
+   =========================================== */
+.progress { position: fixed; left: 0; top: 0; height: 5px; background: var(--ink); z-index: 1001; transition: width .4s var(--ease); }
+.counter { position: fixed; right: 18px; top: 14px; z-index: 1001; font: 700 13px/1 var(--sans); letter-spacing: .12em; color: var(--ink); background: var(--paper); padding: 7px 10px; opacity: .85; }
+
+/* Inline editing affordance (hover top-left or press E) */
+.edit-hotzone { position: fixed; top: 0; left: 0; width: 80px; height: 80px; z-index: 10000; cursor: pointer; }
+.edit-toggle { position: fixed; top: 16px; left: 16px; z-index: 10001; border: 0; background: var(--ink); color: var(--bg); font: 800 13px var(--sans); letter-spacing: .12em; text-transform: uppercase; padding: 10px 14px; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity .3s ease; }
+.edit-toggle.show, .edit-toggle.active { opacity: 1; pointer-events: auto; }
+body.editing [contenteditable="true"] { outline: 2px dashed rgba(31, 74, 59, .5); outline-offset: 4px; }
+</style>
+</head>
+<body>
+<div class="deck-viewport">
+<main class="deck-stage" id="deckStage">
+
+<!-- =========================================================
+     01 · COVER
+     ========================================================= -->
+<section class="slide" aria-label="Portada" data-nobrand>
+  <div class="logo-row reveal d1" style="position:absolute;left:80px;top:48px">
+    <img src="assets/logos/ud.png" alt="Universidad Distrital Francisco José de Caldas" style="height:108px">
+    <img src="assets/logos/fce.png" alt="Facultad de Ciencias y Educación" style="height:96px">
+    <img src="assets/logos/biopraxis.png" alt="BIOpraxis, pensemos nuestro papel como docentes" style="height:104px">
+  </div>
+  <div class="reveal d1" style="position:absolute;left:80px;right:80px;top:190px;border-top:4px solid var(--ink)"></div>
+  <h1 class="reveal d2" style="position:absolute;left:80px;top:250px;width:1180px;font-family:var(--serif);font-weight:900;font-size:108px;line-height:.92;letter-spacing:-.02em">Mapeo de <i style="font-weight:700">movimientos reflexivos</i> en enseñanza de las ciencias</h1>
+  <p class="lede reveal d3" style="position:absolute;left:80px;top:690px;width:1080px">Una experiencia de desarrollo de competencias profesionales en estudiantes en formación inicial</p>
+  <div class="reveal d3" style="position:absolute;left:80px;top:800px">
+    <p style="font-family:var(--serif);font-weight:800;font-size:40px">Prof. Jaime Solís Pinilla</p>
+    <p class="label" style="margin-top:8px">Pontificia Universidad Católica de Valparaíso, Chile</p>
+  </div>
+  <img class="reveal d2" src="assets/coloquio-aula.png" alt="Estudiantes trabajando en una mesa" style="position:absolute;right:110px;top:250px;width:560px;height:560px;max-width:none;max-height:none;border-radius:50%;outline:4px solid var(--ink);outline-offset:14px">
+  <div class="footl reveal d4" style="align-items:center;bottom:36px;padding-top:14px">
+    <img src="assets/logos/biologia.png" alt="Licenciatura en Biología UD" style="height:84px;width:auto;max-width:none;max-height:none">
+    <span style="font-weight:800;letter-spacing:.12em">V Coloquio de Prácticas Profesionales en el PALB</span>
+  </div>
+</section>
+
+<!-- =========================================================
+     02 · MENTI (apertura participativa)
+     ========================================================= -->
+<section class="slide ink" aria-label="Pregunta inicial">
+  <div class="pad" style="justify-content:center;align-items:center;text-align:center;gap:56px">
+    <div class="eyebrow reveal d1">Antes de empezar</div>
+    <div class="orn reveal d2" style="width:1400px"><span>Mentimeter</span></div>
+    <h2 class="hl-lg reveal d3" style="width:1500px;font-size:150px">Abramos la conversación</h2>
+    <p class="lede reveal d4" style="opacity:.85">Ingresa en menti.com con el código de la sesión</p>
+  </div>
+</section>
+
+<!-- =========================================================
+     ÍNDICE (agenda navegable: cada fila salta a su sección)
+     ========================================================= -->
+<section class="slide" aria-label="Índice">
+  <div class="pad">
+    <div class="head reveal d1"><h2 class="hl">Índice</h2><span class="eyebrow">Toca una sección para ir a ella</span></div>
+    <nav class="agenda" id="agendaList" aria-label="Secciones de la presentación"></nav>
+  </div>
+</section>
+
+<!-- =========================================================
+     03 · SECTION OPENER — IDENTIDAD
+     ========================================================= -->
+<section class="slide" aria-label="Sección 1">
+  <div class="opener">
+    <div class="panel wipe"><div class="eyebrow">Parte uno</div><div class="jumbo">01</div></div>
+    <div class="right">
+      <h2 class="hl-lg reveal d2">Identidad docente</h2>
+      <div class="rule reveal d3" style="width:200px"></div>
+      <p class="lede reveal d4" style="width:820px">Cómo se construye el profesor de ciencias, y por qué la reflexión está en el centro de ese proceso.</p>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     04 · CUATRO RASGOS (Beijaard et al., 2004)
+     ========================================================= -->
+<section class="slide" aria-label="Cuatro rasgos de la identidad">
+  <div class="pad">
+    <div class="head reveal d1"><h2 class="hl">Cuatro rasgos de la identidad docente</h2><span class="eyebrow">Beijaard et al., 2004</span></div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:28px;flex:1">
+      <div class="tile ink reveal d2"><div class="num">1</div><h3>Proceso continuo</h3><p class="body">Interpretar y reinterpretar las experiencias, de forma permanente.</p></div>
+      <div class="tile paper reveal d3"><div class="num">2</div><h3>Persona y contexto</h3><p class="body">Implica a la persona y también al contexto en que trabaja.</p></div>
+      <div class="tile ink reveal d4"><div class="num">3</div><h3>Subidentidades</h3><p class="body">Científico/a, docente, investigador/a de su práctica: armonizan más o menos entre sí.</p></div>
+      <div class="tile paper reveal d5"><div class="num">4</div><h3>Agencia</h3><p class="body">Dar forma crítica a las propias respuestas ante situaciones problemáticas, en interacción con el contexto.</p></div>
+    </div>
+    <p class="cite reveal d6" style="margin-top:28px">Beijaard, Meijer y Verloop (2004); Biesta y Tedder (2007); Priestley et al. (2015)</p>
+  </div>
+</section>
+
+<!-- =========================================================
+     05 · IDENTIDAD COMO PROCESO
+     ========================================================= -->
+<section class="slide" aria-label="Identidad como proceso">
+  <div class="pad">
+    <div class="head reveal d1"><h2 class="hl">La identidad se construye en tránsito</h2><span class="eyebrow">Proceso no lineal</span></div>
+    <div style="display:grid;grid-template-columns:1120px 1fr;gap:36px;flex:1">
+      <div class="frame reveal d2" style="background:#fff;display:flex;align-items:center"><img src="assets/slide4_img1.png" alt="Tres etapas: la universidad, el tercer espacio y el docente consolidado" style="height:auto;object-fit:contain"></div>
+      <div style="display:flex;flex-direction:column;gap:28px">
+        <div class="tile ink reveal d3" style="flex:1"><p class="body">Un proceso no lineal, marcado por dificultades que se superan al apropiarse de competencias profesionales en contextos reales de desempeño.</p><p class="cite" style="margin-top:14px">Vanegas-Ortega y Fuentealba-Jara, 2019</p></div>
+        <div class="tile paper reveal d4" style="flex:1"><p class="body">Dinámica y cambiante: se construye en el discurso y en la narración de uno mismo.</p><p class="cite" style="margin-top:14px">Beauchamp y Thomas, 2009</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     06 · DISCIPLINA > ENSEÑANZA (chart card)
+     ========================================================= -->
+<section class="slide" aria-label="Peso de la disciplina en la malla">
+  <div class="pad">
+    <div class="head reveal d1"><h2 class="hl">Primero científicos, después profesores</h2><span class="eyebrow">Mallas en Chile</span></div>
+    <div style="display:grid;grid-template-columns:1.55fr 1fr;gap:40px;flex:1">
+      <div class="tile ink reveal d2" style="display:flex;flex-direction:column;padding:40px 48px 30px">
+        <div class="label">Peso promedio de cada área en la malla de pedagogía en ciencias</div>
+        <div style="flex:1;display:flex;align-items:flex-end;gap:26px;margin-top:20px;border-bottom:4px solid var(--bg)">
+          <!-- bars: height = % × 7.5px -->
+          <div style="flex:1;text-align:center"><div style="font-family:var(--serif);font-weight:900;font-size:56px">45%</div><div class="bar" style="height:338px;background:var(--bg)"></div></div>
+          <div style="flex:1;text-align:center"><div style="font-family:var(--serif);font-weight:900;font-size:40px">18%</div><div class="bar" style="height:135px;background:var(--paper)"></div></div>
+          <div style="flex:1;text-align:center"><div style="font-family:var(--serif);font-weight:900;font-size:34px">10%</div><div class="bar" style="height:75px;background:var(--paper)"></div></div>
+          <div style="flex:1;text-align:center"><div style="font-family:var(--serif);font-weight:900;font-size:30px">6%</div><div class="bar" style="height:45px;background:var(--paper)"></div></div>
+          <div style="flex:1;text-align:center"><div style="font-family:var(--serif);font-weight:900;font-size:30px">5,7%</div><div class="bar" style="height:43px;background:var(--bg);opacity:.55"></div></div>
+          <div style="flex:1;text-align:center"><div style="font-family:var(--serif);font-weight:900;font-size:30px">5,5%</div><div class="bar" style="height:41px;background:var(--paper)"></div></div>
+          <div style="flex:1;text-align:center"><div style="font-family:var(--serif);font-weight:900;font-size:30px">5,2%</div><div class="bar" style="height:39px;background:var(--paper)"></div></div>
+        </div>
+        <div style="display:flex;gap:26px;margin-top:14px;font-size:17px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;text-align:center;line-height:1.25">
+          <div style="flex:1">Disciplinas científicas</div><div style="flex:1">Formación pedagógica</div><div style="flex:1">Prácticas</div><div style="flex:1">Investiga­ción</div><div style="flex:1">Didáctica de las ciencias</div><div style="flex:1">Formación general</div><div style="flex:1">Matemá­tica</div>
+        </div>
+        <p style="font-size:16px;margin-top:16px;opacity:.75">Cofré et al. (2010), Estudios Pedagógicos 36(2). 35 carreras, previo a los estándares de 2012 y 2021.</p>
+      </div>
+      <div style="display:flex;flex-direction:column;justify-content:center;gap:36px">
+        <div class="reveal d3" style="font-family:var(--serif);font-weight:900;font-size:68px;line-height:.98;letter-spacing:-.015em">La didáctica queda cerca del 6&nbsp;%.</div>
+        <div class="rule reveal d4"></div>
+        <p class="lede reveal d4">Muchos profesores de ciencias, al iniciar su camino, se identifican más con su disciplina que con la enseñanza: aún no han construido pertenencia al grupo docente.</p>
+        <p class="cite reveal d5">Rushton y Reiss, 2021</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     07 · UN TERCER ESPACIO COMPLEJO
+     ========================================================= -->
+<section class="slide" aria-label="Un tercer espacio complejo">
+  <div class="pad">
+    <div class="head reveal d1"><h2 class="hl">Un tercer espacio complejo</h2><span class="eyebrow">Universidad · Escuela</span></div>
+    <!-- Universidad | practicante en medio | Escuela -->
+    <div style="display:grid;grid-template-columns:1fr 470px 1fr;gap:34px;align-items:stretch">
+      <div class="tile ink reveal d2" style="display:flex;flex-direction:column;justify-content:center;padding:40px 44px"><span class="pill" style="align-self:flex-start">Universidad</span><h3 style="font-size:50px;margin:26px 0 0">Formación docente principalmente disciplinar</h3></div>
+      <div class="reveal d3" style="display:flex;flex-direction:column;align-items:center;gap:14px">
+        <div class="frame" style="width:430px;height:394px;background:#fff"><img src="assets/slide6_img1.png" alt="Profesora novel abrumada en una sala de clases" style="object-fit:contain"></div>
+        <div class="orn" style="width:100%"><span style="font-size:40px">tercer espacio</span></div>
+      </div>
+      <div class="tile paper reveal d4" style="display:flex;flex-direction:column;justify-content:center;padding:40px 44px"><span class="pill" style="align-self:flex-start">Escuela</span><h3 style="font-size:50px;margin:26px 0 0">Demanda curricular y pedagógica diversa y situada</h3></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:60px;margin-top:40px;border-top:4px solid var(--ink);padding-top:30px">
+      <p class="lede reveal d5">Los practicantes de ciencias ven pocas conexiones entre universidad y escuela; en Chile, la triada formativa está desarticulada <span class="cite">(Hirmas, 2014)</span>.</p>
+      <p class="lede reveal d6">El tercer espacio propone un diálogo <b style="font-weight:800">no jerárquico</b> entre saber académico y saber práctico <span class="cite">(Zeichner, 2010)</span>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     08 · TENSIONES DEL PROFESOR EN FORMACIÓN
+     ========================================================= -->
+<section class="slide" aria-label="Tensiones del profesor en formación">
+  <div class="pad" style="padding-top:80px">
+    <div class="head reveal d1" style="margin-bottom:30px"><h2 class="hl" style="font-size:76px">Nueve tensiones al cambiar de rol</h2><span class="eyebrow">Pillen et al., 2013</span></div>
+    <!-- Role flow -->
+    <div class="reveal d2" style="display:grid;grid-template-columns:1fr 70px 1fr 70px 1fr;align-items:center;margin-bottom:12px">
+      <div class="tile paper" style="padding:18px 24px;text-align:center"><span class="label">Estudiante de escuela</span></div>
+      <div style="font-family:var(--serif);font-weight:900;font-size:48px;text-align:center">→</div>
+      <div class="tile ink" style="padding:18px 24px;text-align:center"><span class="label">Estudiante para profesor</span></div>
+      <div style="font-family:var(--serif);font-weight:900;font-size:48px;text-align:center">→</div>
+      <div class="tile paper" style="padding:18px 24px;text-align:center"><span class="label">Profesor de estudiantes</span></div>
+    </div>
+    <p class="cite reveal d2" style="text-align:center;margin-bottom:30px">La práctica gatilla la primera tensión: el paso de un rol al otro (Beauchamp y Thomas, 2006)</p>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:28px;flex:1;margin-bottom:18px">
+      <div class="tile paper tn-col reveal d3">
+        <div class="tn-head"><span class="label">Identidad y autoridad</span><span class="tn-count">3</span></div>
+        <div class="tn-row"><b>1</b><span>Aún se siente estudiante y se invisibiliza ante otros docentes</span></div><div class="tn-row"><b>2</b><span>Teme construir y validar su figura de autoridad</span></div><div class="tn-row"><b>8</b><span>No sabe qué postura tomar con los estudiantes</span></div>
+      </div>
+      <div class="tile ink tn-col reveal d4">
+        <div class="tn-head"><span class="label">Saber y competencia</span><span class="tn-count">3</span></div>
+        <div class="tn-row"><b>3</b><span>Se siente incompetente en el saber disciplinar y pedagógico</span></div><div class="tn-row"><b>4</b><span>Ve discrepancias entre sus teorías, la literatura y la experiencia</span></div><div class="tn-row"><b>9</b><span>Siente inseguridad para posicionarse ante el currículo</span></div>
+      </div>
+      <div class="tile paper tn-col reveal d5">
+        <div class="tn-head"><span class="label">Contexto institucional</span><span class="tn-count">3</span></div>
+        <div class="tn-row"><b>5</b><span>Formadores, tutores y directivos entienden el conocimiento de modos distintos</span></div><div class="tn-row"><b>6</b><span>Criterios contradictorios entre universidad y centro de práctica</span></div><div class="tn-row"><b>7</b><span>Le preocupa que el tiempo no alcance para altos estándares</span></div>
+      </div>
+    </div>
+    <p class="cite reveal d6">Recogidas por Vanegas y Fuentealba (2019). La agrupación en tres columnas es una propuesta de lectura.</p>
+  </div>
+</section>
+
+<!-- =========================================================
+     09 · STATEMENT — LA REFLEXIÓN PERMITE ENFRENTARLAS
+     ========================================================= -->
+<section class="slide ink" aria-label="La reflexión permite enfrentarlas">
+  <div class="pad" style="justify-content:center;gap:50px">
+    <div class="eyebrow reveal d1">Respuesta a las tensiones</div>
+    <h2 class="hl-lg reveal d2" style="width:1600px">La reflexión <i>en, sobre y para</i> la práctica permite enfrentarlas.</h2>
+    <div class="rule reveal d3" style="width:200px"></div>
+    <p class="lede reveal d4" style="width:1400px">En los primeros años conviene tensionar la identidad con procesos reflexivos de <b style="font-weight:800">identificación</b> con la profesión; en los últimos, con procesos de <b style="font-weight:800">identización</b>, que necesitan de la identificación previa.</p>
+    <p class="cite reveal d5">Thomas y Beauchamp, 2011; Vanegas, 2016</p>
+  </div>
+</section>
+
+<!-- =========================================================
+     10 · SECTION OPENER — RAÍZ TRADICIONAL
+     ========================================================= -->
+<section class="slide" aria-label="Sección 2">
+  <div class="opener">
+    <div class="panel wipe"><div class="eyebrow">Parte dos</div><div class="jumbo">02</div></div>
+    <div class="right">
+      <h2 class="hl-lg reveal d2">La raíz tradicional</h2>
+      <div class="rule reveal d3" style="width:200px"></div>
+      <p class="lede reveal d4" style="width:820px">Lo que se hereda de la formación científica y choca con la educación científica actual.</p>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     11 · LO HEREDADO
+     ========================================================= -->
+<section class="slide" aria-label="Lo heredado">
+  <div class="pad" style="flex-direction:row;gap:70px;align-items:center">
+    <div style="flex:1;display:flex;flex-direction:column;gap:44px">
+      <div class="eyebrow reveal d1">Herencias</div>
+      <h2 class="hl reveal d2" style="font-size:104px">Se enseña como se aprendió.</h2>
+      <div class="rule reveal d3" style="width:200px"></div>
+      <p class="lede reveal d4">Las raíces tradicionales de la formación científica se heredan en creencias, visiones del saber y prácticas de aula que <b style="font-weight:800">resisten la reflexión</b> y chocan con la educación científica actual.</p>
+    </div>
+    <div class="frame reveal d3" style="width:1000px;height:415px;flex:none"><img src="assets/slide8_img2.jpg" alt="Profesor frente a la pizarra con fórmulas y modelos científicos" style="height:auto;object-fit:initial"></div>
+  </div>
+</section>
+
+<!-- =========================================================
+     12 · CONSECUENCIAS DE LA RAÍZ TRADICIONAL
+     ========================================================= -->
+<section class="slide" aria-label="Consecuencias de la raíz tradicional">
+  <div class="pad">
+    <div class="head reveal d1"><h2 class="hl" style="font-size:84px">Una raíz, cinco consecuencias</h2><span class="eyebrow">Formación científica</span></div>
+    <div style="display:grid;grid-template-columns:520px 1fr;gap:36px;flex:1">
+      <div class="tile ink reveal d2" style="display:flex;flex-direction:column;justify-content:space-between">
+        <div><span class="pill">Raíz</span><h3 style="font-size:64px;margin-top:30px">Paradigma científico tradicional</h3><p class="body">Raíces heredadas desde la formación inicial.</p></div>
+        <p class="cite" style="opacity:.85">Calabrese Barton, 2000; Figueroa Céspedes et al., 2020; Thapaliya y Luitel, 2024</p>
+      </div>
+      <div style="display:flex;flex-direction:column">
+        <div class="reveal d3" style="display:grid;grid-template-columns:80px 1fr;gap:20px;padding:18px 0;border-top:4px solid var(--ink)"><span style="font-family:var(--serif);font-weight:900;font-size:64px;line-height:.9">2</span><div><h3 style="font-family:var(--serif);font-weight:800;font-size:38px">Creencias sobre el conocimiento</h3><p class="small">Absoluto, innato y de fácil transferencia; se valora el rigor y el esfuerzo.</p></div></div>
+        <div class="reveal d4" style="display:grid;grid-template-columns:80px 1fr;gap:20px;padding:18px 0;border-top:4px solid var(--ink)"><span style="font-family:var(--serif);font-weight:900;font-size:64px;line-height:.9">3</span><div><h3 style="font-family:var(--serif);font-weight:800;font-size:38px">Visión del saber heredada</h3><p class="small">Universalista, racionalista, autoritaria y hegemónica, con lenguaje técnico ajeno.</p></div></div>
+        <div class="reveal d5" style="display:grid;grid-template-columns:80px 1fr;gap:20px;padding:18px 0;border-top:4px solid var(--ink)"><span style="font-family:var(--serif);font-weight:900;font-size:64px;line-height:.9">4</span><div><h3 style="font-family:var(--serif);font-weight:800;font-size:38px">Enseñanza en el aula</h3><p class="small">Frontal, expositiva, reproductiva y jerarquizada, con poco uso del error.</p></div></div>
+        <div class="reveal d6" style="display:grid;grid-template-columns:80px 1fr;gap:20px;padding:18px 0;border-top:4px solid var(--ink)"><span style="font-family:var(--serif);font-weight:900;font-size:64px;line-height:.9">5</span><div><h3 style="font-family:var(--serif);font-weight:800;font-size:38px">Choque con SSI y Ciencias para la Ciudadanía</h3><p class="small">Se pide intercambio de significados y el Marco declara interacciones positivas.</p></div></div>
+        <div class="reveal d7" style="display:grid;grid-template-columns:80px 1fr;gap:20px;padding:18px 0;border-top:4px solid var(--ink);border-bottom:4px solid var(--ink)"><span style="font-family:var(--serif);font-weight:900;font-size:64px;line-height:.9">6</span><div><h3 style="font-family:var(--serif);font-weight:800;font-size:38px">Resistencia a reflexionar</h3><p class="small">Sobre creencias acerca de estudiantes, enseñanza, contenido y aprendizaje.</p></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     13 · TRES IDEAS (Ariza et al., 2024)
+     ========================================================= -->
+<section class="slide" aria-label="De la enseñanza tradicional al significado">
+  <div class="pad">
+    <div class="head reveal d1"><h2 class="hl" style="font-size:84px">Hacia otra cultura escolar</h2><span class="eyebrow">Ariza et al., 2024</span></div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:28px;flex:1">
+      <div class="tile paper reveal d2"><div class="num">01</div><h3>Enseñanza tradicional</h3><p class="body">«Se centra en la memorización de afirmaciones generales o leyes en forma de ecuaciones matemáticas […] desconectadas de los problemas sociocientíficos de su entorno». De ahí surgen estrategias de intervención y reflexión en torno a fenómenos significativos para los estudiantes.</p></div>
+      <div class="tile ink reveal d3"><div class="num">02</div><h3>Nueva cultura escolar</h3><p class="body">En la ciencia y la actividad científica, «el pensamiento, la acción experimental y el lenguaje coexisten en los complejos procesos de creación de significado» (Izquierdo-Aymerich y Adúriz-Bravo, 2005).</p></div>
+      <div class="tile paper reveal d4"><div class="num">03</div><h3>Significado y referencia</h3><p class="body">Las personas y comunidades aportan el significado, el sentido y la referencia de los modelos sobre el mundo, más allá del análisis sintáctico de leyes y ecuaciones propio del positivismo lógico.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     14 · QUOTE — KELLY Y LICONA
+     ========================================================= -->
+<section class="slide ink" aria-label="Cita de Kelly y Licona">
+  <div class="pad" style="justify-content:center;gap:44px">
+    <div style="font-family:var(--serif);font-weight:900;font-size:260px;line-height:.5;height:110px" class="reveal d1">“</div>
+    <blockquote class="reveal d2" style="font-family:var(--serif);font-weight:800;font-size:66px;line-height:1.12;letter-spacing:-.01em;width:1600px">Situar al sujeto epistémico en una comunidad relevante de sabientes sugiere una visión del aprendizaje como socialización en formas de ser, de conocer, de interactuar y de participar.</blockquote>
+    <div class="rule reveal d3" style="width:200px"></div>
+    <p class="label reveal d4">Kelly y Licona (2018) · Traducción propia</p>
+  </div>
+</section>
+
+<!-- =========================================================
+     15 · METAS EDUCATIVAS (tabla 5.1)
+     ========================================================= -->
+<section class="slide" aria-label="Metas educativas en tres enfoques">
+  <div class="pad">
+    <div class="head reveal d1"><h2 class="hl" style="font-size:80px">Tres metas, tres enfoques</h2><span class="eyebrow">Kelly y Licona, 2018</span></div>
+    <div class="reveal d2" style="display:grid;grid-template-columns:240px repeat(3,1fr);font-size:22px;line-height:1.38">
+      <div class="label" style="padding:16px 0;border-bottom:4px solid var(--ink)">Metas</div>
+      <div style="padding:16px 20px;border-bottom:4px solid var(--ink);background:var(--ink);color:var(--bg)" class="label">Ciencia</div>
+      <div style="padding:16px 20px;border-bottom:4px solid var(--ink);background:var(--paper)" class="label">Ingeniería</div>
+      <div style="padding:16px 20px;border-bottom:4px solid var(--ink);background:var(--ink);color:var(--bg)" class="label">Cuestiones sociocientíficas</div>
+
+      <div style="padding:22px 0;border-bottom:4px solid var(--ink);font-family:var(--serif);font-weight:800;font-size:38px">Conceptual</div>
+      <div style="padding:22px 20px;border-bottom:4px solid var(--ink)">Construir y comprender modelos plausibles para representar y dar sentido al mundo natural</div>
+      <div style="padding:22px 20px;border-bottom:4px solid var(--ink)">Diseñar, analizar y construir modelos y tecnologías para propósitos específicos</div>
+      <div style="padding:22px 20px;border-bottom:4px solid var(--ink)">Construir y comprender conceptos científicos y perspectivas morales, personales y religiosas</div>
+
+      <div style="padding:22px 0;border-bottom:4px solid var(--ink);font-family:var(--serif);font-weight:800;font-size:38px">Epistémica</div>
+      <div style="padding:22px 20px;border-bottom:4px solid var(--ink)">Comprender las razones y las bases de evidencia del conocimiento conceptual y de los modelos</div>
+      <div style="padding:22px 20px;border-bottom:4px solid var(--ink)">Comprender y optimizar el funcionamiento de las tecnologías y la evidencia de las medidas de éxito</div>
+      <div style="padding:22px 20px;border-bottom:4px solid var(--ink)">Comprender múltiples perspectivas para construir razonamientos coherentes ante un tema controvertido</div>
+
+      <div style="padding:22px 0;border-bottom:4px solid var(--ink);font-family:var(--serif);font-weight:800;font-size:38px">Social</div>
+      <div style="padding:22px 20px;border-bottom:4px solid var(--ink)">Reconocer cómo las culturas epistémicas generan, comunican y evalúan afirmaciones de conocimiento</div>
+      <div style="padding:22px 20px;border-bottom:4px solid var(--ink)">Reconocer cómo los equipos de diseño generan, comunican y evalúan diseños, y el rol del cliente</div>
+      <div style="padding:22px 20px;border-bottom:4px solid var(--ink)">Reconocer cómo generar, comunicar y evaluar argumentos que respaldan posturas sobre un asunto</div>
+    </div>
+    <p class="cite reveal d3" style="margin-top:22px">Tabla 5.1, traducción propia a partir de Kelly y Licona (2018), en Matthews (Ed.), <i>History, philosophy and science teaching</i>. Springer.</p>
+  </div>
+</section>
+
+<!-- =========================================================
+     16 · SECTION OPENER — INTERACCIÓN Y NOTICING
+     ========================================================= -->
+<section class="slide" aria-label="Sección 3">
+  <div class="opener">
+    <div class="panel wipe"><div class="eyebrow">Parte tres</div><div class="jumbo">03</div></div>
+    <div class="right">
+      <h2 class="hl-lg reveal d2">Mirar el aula</h2>
+      <div class="rule reveal d3" style="width:200px"></div>
+      <p class="lede reveal d4" style="width:820px">Interacciones educativas, noticing profesional y reflexión docente.</p>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     17 · "PROFE, ¿HAY FLORES COMESTIBLES?"
+     ========================================================= -->
+<section class="slide" aria-label="Una pregunta inesperada">
+  <div class="frame reveal d1" style="position:absolute;left:70px;top:175px;width:1088px;height:615px"><img src="assets/slide11_img1.png" alt="Una estudiante pregunta al profesor si hay flores comestibles" style="object-fit:contain;background:#fff"></div>
+  <div style="position:absolute;left:1230px;top:90px;width:600px;bottom:110px;display:flex;flex-direction:column;justify-content:center;gap:36px">
+    <div class="eyebrow reveal d2">Un episodio de aula</div>
+    <h2 class="hl reveal d3" style="font-size:80px">«Profe, ¿hay flores comestibles?»</h2>
+    <div class="rule reveal d4" style="width:160px"></div>
+    <p class="body reveal d4">El profesor decide en el momento: ¿la cierra con un «efectivamente» o la convierte en indagación?</p>
+    <div class="tile ink reveal d5" style="padding:28px 32px"><p class="body">Atender a lo que dicen los estudiantes, interpretarlo y decidir cómo responder es el núcleo del <b style="font-weight:800">noticing profesional</b>.</p><p class="cite" style="margin-top:10px">Jacobs et al., 2010</p></div>
+  </div>
+</section>
+
+<!-- =========================================================
+     18 · INTERACCIONES EDUCATIVAS
+     ========================================================= -->
+<section class="slide" aria-label="Interacciones educativas">
+  <div class="pad">
+    <div class="head reveal d1"><h2 class="hl">Interacciones educativas</h2><span class="eyebrow">Afectación mutua</span></div>
+    <div style="display:grid;grid-template-columns:1fr 600px;gap:56px;flex:1">
+      <div style="display:flex;flex-direction:column;gap:24px">
+        <div class="reveal d2" style="padding-bottom:22px;border-bottom:4px solid var(--ink)"><p class="body">Actividades de afectación mutua entre quienes participan en el aula <span class="cite">(Castejón y España, 2004)</span>. Estimulan el aprendizaje y desarrollan habilidades sociales, intelectuales y creativas <span class="cite">(Razo y Cabrero, 2016)</span>, favoreciendo un clima óptimo <span class="cite">(Subakir, 2017)</span>.</p></div>
+        <div class="tile ink reveal d3"><span class="pill">Brecha 1</span><p class="body" style="margin-top:16px">Una revisión sistemática muestra que faltan avances hacia los significados y las reflexiones que movilizan las interacciones del profesorado.</p><p class="cite" style="margin-top:10px">Solís et al., 2024</p></div>
+        <div class="tile paper reveal d4"><span class="pill">Brecha 2</span><p class="body" style="margin-top:16px">El modelo de consenso refinado del PCK no plantea una relación específica entre las acciones del profesorado y el aprendizaje del estudiantado.</p><p class="cite" style="margin-top:10px">Carlson et al., 2019, p. 93</p></div>
+      </div>
+      <div class="reveal d3" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px">
+        <img src="assets/slide12_img1.png" alt="Modelo de consenso refinado del PCK" style="width:560px;height:auto">
+        <span class="label">Modelo de consenso refinado (RCM) del PCK</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     19 · REFLEXIÓN SOBRE LA INTERACCIÓN
+     ========================================================= -->
+<section class="slide" aria-label="Reflexión sobre la interacción">
+  <div class="pad" style="flex-direction:row;gap:60px">
+    <div class="frame reveal d1" style="width:760px;height:447px;flex:none;align-self:center"><img src="assets/slide12_img2.jpg" alt="Profesora y estudiante en interacción" style="object-fit:contain"></div>
+    <div style="flex:1;display:flex;flex-direction:column">
+      <div class="eyebrow reveal d1" style="margin-bottom:16px">Korthagen, 2010</div>
+      <h2 class="hl reveal d2" style="font-size:76px;margin-bottom:28px">Reflexionar sobre la interacción transforma</h2>
+      <div class="reveal d3" style="padding:16px 0;border-top:4px solid var(--ink)"><p class="body"><b style="font-weight:800">Cambia creencias</b> y orienta nuevas acciones</p><p class="cite">Mahmud y Gutiérrez, 2010</p></div>
+      <div class="reveal d4" style="padding:16px 0;border-top:4px solid var(--ink)"><p class="body"><b style="font-weight:800">Moviliza las representaciones</b> de la ciencia, en lo epistémico y lo cultural</p><p class="cite">Astudillo et al., 2014</p></div>
+      <div class="reveal d5" style="padding:16px 0;border-top:4px solid var(--ink)"><p class="body"><b style="font-weight:800">Fomenta la indagación</b>, la argumentación y el análisis</p><p class="cite">Quiroz-Londoño, 2020</p></div>
+      <div class="tile ink reveal d6" style="padding:22px 28px;margin-top:6px"><p class="body">Moviliza la identidad profesional y transforma los conocimientos didácticos y pedagógicos</p><p class="cite">Gimenez et al., 2020</p></div>
+      <p class="small reveal d7" style="margin-top:16px"><b style="font-weight:800">Contrapunto:</b> resistencias a reflexionar sobre las propias creencias <span class="cite">(Velasco, 2020)</span></p>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     20 · ATENDER · INTERPRETAR · DECIDIR (imagen protagonista)
+     ========================================================= -->
+<section class="slide" aria-label="Atender, interpretar, decidir">
+  <div class="pad" style="padding:60px 110px 90px">
+    <div class="frame reveal d1" style="flex:1"><img src="assets/slide14_img1.jpg" alt="Profesora piensa: atender, interpretar, decidir; la estudiante piensa: no entiendo cómo se relaciona esto con la vida real" style="object-fit:contain;background:#fff"></div>
+    <div class="reveal d2" style="display:flex;justify-content:space-between;align-items:center;margin-top:26px">
+      <span class="label">Tres movimientos del noticing</span>
+      <span style="font-family:var(--serif);font-weight:900;font-size:44px">Atender · Interpretar · Decidir</span>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     21 · REFLEXIÓN → NOTICING → COMPETENCIA (cadena)
+     ========================================================= -->
+<section class="slide" aria-label="Reflexión, noticing y competencia">
+  <div class="pad">
+    <div class="head reveal d1"><h2 class="hl" style="font-size:84px">Una cadena que la literatura respalda</h2><span class="eyebrow">Evidencia externa</span></div>
+    <div class="reveal d2" style="display:grid;grid-template-columns:1fr 90px 1fr 90px 1fr;align-items:stretch;margin-bottom:40px">
+      <div class="tile paper" style="display:flex;align-items:center;justify-content:center;text-align:center;padding:30px"><span style="font-family:var(--serif);font-weight:900;font-size:46px;line-height:1">Reflexión sobre la práctica</span></div>
+      <div style="font-family:var(--serif);font-weight:900;font-size:64px;display:flex;align-items:center;justify-content:center">→</div>
+      <div class="tile ink" style="display:flex;align-items:center;justify-content:center;text-align:center;padding:30px"><span style="font-family:var(--serif);font-weight:900;font-size:56px;line-height:1">Noticing</span></div>
+      <div style="font-family:var(--serif);font-weight:900;font-size:64px;display:flex;align-items:center;justify-content:center">→</div>
+      <div class="tile paper" style="display:flex;align-items:center;justify-content:center;text-align:center;padding:30px"><span style="font-family:var(--serif);font-weight:900;font-size:46px;line-height:1">Competencia profesional</span></div>
+    </div>
+    <div class="label reveal d3" style="border-bottom:4px solid var(--ink);padding-bottom:12px;margin-bottom:6px">Reflexión y noticing se asocian</div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:30px;flex:1">
+      <div class="reveal d4" style="padding-top:18px"><h3 style="font-family:var(--serif);font-weight:800;font-size:32px;margin-bottom:10px">Sherin y van Es (2009)</h3><p class="small">Un club de video influyó en la visión profesional: notar e interpretar, en reuniones, entrevistas y en la práctica.</p></div>
+      <div class="reveal d5" style="padding-top:18px"><h3 style="font-family:var(--serif);font-weight:800;font-size:32px;margin-bottom:10px">Cribbs et al. (2024)</h3><p class="small">Reflexiones con video en equipos de pares: el noticing subió de 1,08 a 1,58 (cuasi experimental, n = 12, FID en matemática).</p></div>
+      <div class="reveal d6" style="padding-top:18px"><h3 style="font-family:var(--serif);font-weight:800;font-size:32px;margin-bottom:10px">Bastian et al. (2024)</h3><p class="small">Conectar teoría y práctica, y reflexionar sobre ella, parecía fomentar el noticing (matemática secundaria).</p></div>
+      <div class="reveal d7" style="padding-top:18px"><h3 style="font-family:var(--serif);font-weight:800;font-size:32px;margin-bottom:10px">Männikkö y Husu (2020)</h3><p class="small">El noticing reflexivo conecta el conocimiento práctico y las habilidades situadas con las disposiciones para actuar.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     22 · EL NOTICING COMO COMPETENCIA + VACÍO
+     ========================================================= -->
+<section class="slide" aria-label="El noticing como competencia">
+  <div class="pad">
+    <div class="head reveal d1"><h2 class="hl">El noticing como competencia</h2><span class="eyebrow">Y el vacío</span></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1.1fr;gap:30px;flex:1">
+      <div class="tile paper reveal d2"><span class="pill">Blömeke et al., 2015</span><p class="lede" style="margin-top:30px;font-size:38px;line-height:1.3">La competencia es un continuo, y el noticing media entre las disposiciones y el desempeño en el aula.</p></div>
+      <div class="tile paper reveal d3"><span class="pill">König et al., 2022</span><p class="lede" style="margin-top:30px;font-size:38px;line-height:1.3">El noticing está en el centro de las discusiones sobre competencias y desarrollo profesional: percepción, interpretación y decisión.</p></div>
+      <div class="tile ink reveal d4" style="display:flex;flex-direction:column;justify-content:space-between"><div><span class="pill">Vacío que aborda la tesis</span><h3 style="font-size:52px;margin-top:30px">En ciencias hay pocos estudios sobre el proceso reflexivo dentro del noticing.</h3></div><p class="body">Buena parte de la evidencia viene de matemática <span class="cite">(Chan et al., 2021)</span>.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     23 · REVISIÓN DE ALCANCE — KPI ROW
+     ========================================================= -->
+<section class="slide" aria-label="Revisión de alcance">
+  <div class="pad">
+    <div class="head reveal d1"><h2 class="hl" style="font-size:84px">De la reflexión invocada a la examinada</h2><span class="eyebrow">PRISMA-ScR</span></div>
+    <p class="lede reveal d2" style="margin-bottom:36px">Revisión de alcance sobre reflexión en la investigación de noticing de profesores de ciencias · Web of Science y Scopus · 2009 a 2025</p>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:24px;flex:1">
+      <div class="tile paper reveal d3" style="display:flex;flex-direction:column;justify-content:space-between"><div style="font-family:var(--serif);font-weight:900;font-size:144px;line-height:.85">195</div><p class="label">Registros</p></div>
+      <div class="tile paper reveal d4" style="display:flex;flex-direction:column;justify-content:space-between"><div style="font-family:var(--serif);font-weight:900;font-size:144px;line-height:.85">18</div><p class="label">Estudios empíricos, todos enmarcados en la reflexión</p></div>
+      <div class="tile ink reveal d5" style="display:flex;flex-direction:column;justify-content:space-between"><div style="font-family:var(--serif);font-weight:900;font-size:144px;line-height:.85">2<span style="font-size:60px"> de 18</span></div><p class="label">La examinan como constructo empírico</p></div>
+      <div class="tile ink reveal d6" style="display:flex;flex-direction:column;justify-content:space-between"><div style="font-family:var(--serif);font-weight:900;font-size:144px;line-height:.85">0</div><p class="label">Usan una medida validada de profundidad reflexiva</p></div>
+    </div>
+    <div class="reveal d7" style="margin-top:28px;display:grid;grid-template-columns:auto 1fr auto;gap:22px;align-items:center">
+      <span class="label">Fundamentan en teoría reflexiva (Dewey, Schön, Rodgers)</span>
+      <div style="height:22px;border:4px solid var(--ink)"><div class="hbar" style="height:100%;width:39%;background:var(--ink)"></div></div>
+      <span style="font-family:var(--serif);font-weight:900;font-size:40px">7 · 39 %</span>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     24 · TRES POSICIONAMIENTOS DE LA REFLEXIÓN
+     ========================================================= -->
+<section class="slide" aria-label="Tres posicionamientos de la reflexión">
+  <div class="pad">
+    <div class="head reveal d1"><h2 class="hl">Tres lugares para la reflexión</h2><span class="eyebrow">18 estudios</span></div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:28px;flex:1">
+      <div class="tile paper reveal d2" style="display:flex;flex-direction:column"><div style="display:flex;align-items:baseline;gap:16px"><span style="font-family:var(--serif);font-weight:900;font-size:144px;line-height:.85">4</span><span class="label">22 %</span></div><h3 style="font-size:48px">Método diagnóstico</h3><p class="body" style="flex:1">La reflexión es la herramienta del investigador para acceder al noticing, y ella misma no se analiza.</p><p class="cite">Männikkö y Husu (2020); Heinonen et al. (2023)</p></div>
+      <div class="tile ink reveal d3" style="display:flex;flex-direction:column"><div style="display:flex;align-items:baseline;gap:16px"><span style="font-family:var(--serif);font-weight:900;font-size:144px;line-height:.85">8</span><span class="label">44 %</span></div><h3 style="font-size:48px">Artefacto expresivo</h3><p class="body" style="flex:1">Productos escritos o verbales con datos sobre lo que el docente nota. Se analiza el noticing, no la reflexión.</p><p class="cite">Honskusová et al. (2022); Mercier y Hinman (2025)</p></div>
+      <div class="tile paper reveal d4" style="display:flex;flex-direction:column"><div style="display:flex;align-items:baseline;gap:16px"><span style="font-family:var(--serif);font-weight:900;font-size:144px;line-height:.85">6</span><span class="label">33 %</span></div><h3 style="font-size:48px">Aparato formativo</h3><p class="body" style="flex:1">El mecanismo con que se desarrolla el noticing. El único posicionamiento que la trata como proceso de desarrollo.</p><p class="cite">Amador y Weiland (2015); Mansfield (2023)</p></div>
+    </div>
+    <p class="cite reveal d5" style="margin-top:22px">Solís-Pinilla et al. (manuscrito para DISER). Porcentajes sobre 18 estudios.</p>
+  </div>
+</section>
+
+<!-- =========================================================
+     25 · STATEMENT — DESCONEXIÓN
+     ========================================================= -->
+<section class="slide ink" aria-label="Desconexión conceptual y empírica">
+  <div class="pad" style="justify-content:center;gap:46px">
+    <div class="eyebrow reveal d1">Desconexión conceptual y empírica</div>
+    <h2 class="hl-lg reveal d2" style="width:1650px">Donde la reflexión se mide, <i>se mide como noticing.</i></h2>
+    <div class="rule reveal d3" style="width:200px"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:70px;width:1650px">
+      <p class="lede reveal d4">Siguen sin examinarse la relación conceptual entre noticing y reflexión, cómo el andamiaje reflexivo moldea el noticing y qué concepciones de reflexión sostienen las intervenciones.</p>
+      <div class="reveal d5" style="border-left:4px solid var(--bg);padding-left:40px"><p class="label" style="margin-bottom:14px">Alcance del corpus</p><p class="lede">Todo proviene del Norte Global y el 61 % de EE. UU. No hay estudios de Latinoamérica.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     26 · EL BAILE DEL NOTICING REFLEXIVO (diagramas SVG)
+     ========================================================= -->
+<section class="slide" aria-label="El baile del noticing reflexivo">
+  <div class="pad">
+    <div class="head reveal d1"><h2 class="hl">El baile del noticing reflexivo</h2><span class="eyebrow">Jacobs · Korthagen</span></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:36px;flex:1">
+      <!-- Noticing triangle -->
+      <div class="tile paper reveal d2" style="display:flex;flex-direction:column;padding:32px 40px">
+        <div class="label">Noticing docente · Jacobs et al., 2010</div>
+        <svg viewBox="0 0 760 470" style="width:100%;flex:1;margin-top:10px" font-family="Manrope" aria-hidden="true">
+          <g stroke="#1F4A3B" stroke-width="4" fill="none">
+            <line x1="300" y1="140" x2="190" y2="300"/><line x1="460" y1="140" x2="570" y2="300"/><line x1="320" y1="370" x2="440" y2="370"/>
+          </g>
+          <rect x="230" y="30" width="300" height="110" fill="#1F4A3B"/>
+          <text x="380" y="78" text-anchor="middle" fill="#FFFFFF" font-size="25" font-weight="800">ATENDER AL</text>
+          <text x="380" y="110" text-anchor="middle" fill="#FFFFFF" font-size="25" font-weight="800">PENSAMIENTO</text>
+          <rect x="20" y="300" width="300" height="140" fill="#FFFFFF" stroke="#1F4A3B" stroke-width="4"/>
+          <text x="170" y="362" text-anchor="middle" fill="#1F4A3B" font-size="25" font-weight="800">DECIDIR CÓMO</text>
+          <text x="170" y="394" text-anchor="middle" fill="#1F4A3B" font-size="25" font-weight="800">RESPONDER</text>
+          <rect x="440" y="300" width="300" height="140" fill="#FFFFFF" stroke="#1F4A3B" stroke-width="4"/>
+          <text x="590" y="362" text-anchor="middle" fill="#1F4A3B" font-size="25" font-weight="800">INTERPRETAR EL</text>
+          <text x="590" y="394" text-anchor="middle" fill="#1F4A3B" font-size="25" font-weight="800">PENSAMIENTO</text>
+        </svg>
+        <p class="small">Atiende a los detalles de las estrategias estudiantiles, interpreta su comprensión y responde según esa interpretación.</p>
+      </div>
+      <!-- ALACT cycle -->
+      <div class="tile ink reveal d3" style="display:flex;flex-direction:column;padding:32px 40px">
+        <div class="label">Reflexión docente · ALACT, Korthagen, 2001</div>
+        <svg viewBox="0 0 760 470" style="width:100%;flex:1;margin-top:10px" font-family="Manrope" aria-hidden="true">
+          <circle cx="380" cy="240" r="165" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-dasharray="6 14"/>
+          <text x="380" y="256" text-anchor="middle" fill="#FFFFFF" font-family="Bodoni Moda" font-weight="900" font-size="58">ALACT</text>
+          <g font-family="Bodoni Moda" font-weight="900" font-size="38" text-anchor="middle">
+            <circle cx="380" cy="75" r="38" fill="#FFFFFF"/><text x="380" y="88" fill="#1F4A3B">1</text>
+            <circle cx="537" cy="189" r="38" fill="#EEF4F0"/><text x="537" y="202" fill="#1F4A3B">2</text>
+            <circle cx="477" cy="373" r="38" fill="#EEF4F0"/><text x="477" y="386" fill="#1F4A3B">3</text>
+            <circle cx="283" cy="373" r="38" fill="#EEF4F0"/><text x="283" y="386" fill="#1F4A3B">4</text>
+            <circle cx="223" cy="189" r="38" fill="#EEF4F0"/><text x="223" y="202" fill="#1F4A3B">5</text>
+          </g>
+          <g fill="#FFFFFF" font-size="21" font-weight="800" letter-spacing="1">
+            <text x="430" y="40">ACCIÓN</text>
+            <text x="590" y="182">MIRAR</text><text x="590" y="206">ATRÁS</text>
+            <text x="525" y="420">TOMA DE</text><text x="525" y="444">CONCIENCIA</text>
+            <text x="235" y="420" text-anchor="end">MÉTODOS</text><text x="235" y="444" text-anchor="end">ALTERNATIVOS</text>
+            <text x="170" y="182" text-anchor="end">ENSAYO</text><text x="170" y="206" text-anchor="end">(NUEVA ACCIÓN)</text>
+          </g>
+        </svg>
+        <p class="small">Un ciclo de cinco fases que vuelve a empezar en una nueva acción.</p>
+      </div>
+    </div>
+    <p class="body reveal d4" style="margin-top:24px"><b style="font-weight:800">La reflexión sostiene al noticing:</b> determina cómo el docente interpreta lo que ocurre en el aula y toma conciencia de los factores emocionales de su crecimiento profesional.</p>
+  </div>
+</section>
+
+<!-- =========================================================
+     27 · SECTION OPENER — LA EXPERIENCIA
+     ========================================================= -->
+<section class="slide" aria-label="Sección 4">
+  <div class="opener">
+    <div class="panel wipe"><div class="eyebrow">Parte cuatro</div><div class="jumbo">04</div></div>
+    <div class="right">
+      <h2 class="hl-lg reveal d2">La experiencia</h2>
+      <div class="rule reveal d3" style="width:200px"></div>
+      <p class="lede reveal d4" style="width:820px">Una bitácora reflexiva para mapear los movimientos de tres docentes en formación.</p>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     28 · LA BITÁCORA REFLEXIVA
+     ========================================================= -->
+<section class="slide" aria-label="La bitácora reflexiva">
+  <div class="pad">
+    <div class="head reveal d1"><h2 class="hl">La bitácora reflexiva</h2><span class="eyebrow">Práctica docente final</span></div>
+    <div style="display:grid;grid-template-columns:400px 1fr 560px;gap:44px;flex:1;align-items:stretch">
+      <div class="tile paper reveal d2" style="display:flex;flex-direction:column;justify-content:center;gap:18px;padding:28px">
+        <img src="assets/protocolo-evidencia3.png" alt="Portada del Protocolo Evidencia 3, Práctica Docente Final, PUCV" style="width:100%;height:auto;max-width:none;max-height:none;border:2px solid var(--ink);background:#fff">
+        <span class="label" style="font-size:18px">Protocolo Evidencia 3 · Implementación de la enseñanza</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:26px;justify-content:center">
+        <p class="lede reveal d3">Adapta la secuencia <b style="font-weight:800">EEE</b> de Benedict-Chambers y Aram (2017) a las fases <b style="font-weight:800">ALACT</b> de Korthagen (2010).</p>
+        <div class="reveal d4" style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+          <div class="tile ink" style="padding:24px 28px"><div class="num" style="font-size:96px">9</div><p class="label" style="margin-top:10px">Preguntas guía</p></div>
+          <div class="tile paper" style="padding:24px 28px"><div class="num" style="font-size:96px">7</div><p class="label" style="margin-top:10px">Episodios elegidos por los estudiantes</p></div>
+        </div>
+        <p class="body reveal d5">Desde la descripción del episodio hasta una acción alternativa fundamentada.</p>
+      </div>
+      <div class="tile paper reveal d4" style="display:flex;flex-direction:column;padding:30px">
+        <div class="label">Acompañamiento triádico</div>
+        <svg viewBox="0 0 500 420" style="width:100%;flex:1" font-family="Manrope" aria-hidden="true">
+          <polygon points="250,70 70,340 430,340" fill="none" stroke="#1F4A3B" stroke-width="4" stroke-dasharray="10 10"/>
+          <rect x="185" y="200" width="130" height="90" fill="#FFFFFF" stroke="#1F4A3B" stroke-width="4"/>
+          <text x="250" y="254" text-anchor="middle" font-size="20" font-weight="800" fill="#1F4A3B" letter-spacing="1">BITÁCORA</text>
+          <g font-family="Bodoni Moda" font-weight="900" font-size="46" text-anchor="middle">
+            <rect x="205" y="25" width="90" height="90" fill="#1F4A3B"/><text x="250" y="88" fill="#FFFFFF">T</text>
+            <rect x="25" y="295" width="90" height="90" fill="#1F4A3B"/><text x="70" y="358" fill="#FFFFFF">E</text>
+            <rect x="385" y="295" width="90" height="90" fill="#1F4A3B"/><text x="430" y="358" fill="#FFFFFF">M</text>
+          </g>
+          <g font-size="20" font-weight="800" fill="#1F4A3B" letter-spacing="1">
+            <text x="310" y="78">TUTOR</text><text x="70" y="410" text-anchor="middle">ESTUDIANTE</text><text x="430" y="410" text-anchor="middle">MENTOR</text>
+          </g>
+        </svg>
+        <p class="small">Reuniones triádicas y talleres de reflexión colaborativa.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     29 · CÓMO SE CODIFICÓ (3 pasos)
+     ========================================================= -->
+<section class="slide" aria-label="Cómo se codificó cada extracto">
+  <div class="pad">
+    <div class="head reveal d1"><h2 class="hl">Cómo se codificó cada extracto</h2><span class="eyebrow">ATLAS.ti</span></div>
+    <div style="display:grid;grid-template-columns:420px 1fr;gap:36px;flex:1">
+      <!-- Corpus -->
+      <div class="tile paper reveal d2" style="display:flex;flex-direction:column">
+        <span class="pill">Corpus</span>
+        <div style="font-family:var(--serif);font-weight:900;font-size:118px;line-height:.85;margin:24px 0 8px">304</div>
+        <p class="label" style="margin-bottom:18px">Extractos codificados</p>
+        <div style="border-top:4px solid var(--ink);padding:11px 0;display:flex;justify-content:space-between;align-items:baseline"><span class="body">Bitácoras reflexivas</span><b style="font-family:var(--serif);font-size:48px">18</b></div>
+        <div style="border-top:4px solid var(--ink);padding:11px 0;display:flex;justify-content:space-between;align-items:baseline"><span class="body">Docentes en formación</span><b style="font-family:var(--serif);font-size:48px">3</b></div>
+        <div style="border-top:4px solid var(--ink);border-bottom:4px solid var(--ink);padding:11px 0;display:flex;justify-content:space-between;align-items:baseline"><span class="body">Bitácoras por docente</span><b style="font-family:var(--serif);font-size:48px">6</b></div>
+        <p class="small" style="margin-top:auto">Segmentadas y codificadas en ATLAS.ti.</p>
+      </div>
+      <!-- Sistema de códigos -->
+      <div class="tile ink reveal d3" style="display:flex;flex-direction:column;padding:28px 40px 24px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:4px solid var(--bg);padding-bottom:16px">
+          <h3 style="font-size:52px;margin:0">Sistema de códigos</h3>
+          <span class="label">12 códigos a priori · 3 familias</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1.25fr 1fr .85fr;gap:36px;flex:1;margin-top:18px">
+          <div>
+            <div style="display:flex;align-items:baseline;gap:14px"><span style="font-family:var(--serif);font-weight:900;font-size:64px;line-height:.9">5</span><span class="label">Fase ALACT</span></div>
+            <p class="cite" style="margin:6px 0 16px">Korthagen (2010)</p>
+            <div style="display:grid;grid-template-columns:30px 1fr;gap:12px 10px;font-size:19px;line-height:1.35">
+              <b style="font-family:var(--serif);font-size:28px">1</b><span><b style="font-weight:800">Acción.</b> La ejecución de la clase o del episodio.</span>
+              <b style="font-family:var(--serif);font-size:28px">2</b><span><b style="font-weight:800">Mirar hacia atrás.</b> Reflexión retrospectiva sobre lo ocurrido.</span>
+              <b style="font-family:var(--serif);font-size:28px">3</b><span><b style="font-weight:800">Toma de conciencia.</b> Advertir los aspectos esenciales de lo vivido.</span>
+              <b style="font-family:var(--serif);font-size:28px">4</b><span><b style="font-weight:800">Métodos alternativos.</b> Generar otras formas de enseñar.</span>
+              <b style="font-family:var(--serif);font-size:28px">5</b><span><b style="font-weight:800">Ensayo.</b> Poner a prueba nuevas formas de actuar.</span>
+            </div>
+          </div>
+          <div style="border-left:4px solid var(--bg);padding-left:30px">
+            <div style="display:flex;align-items:baseline;gap:14px"><span style="font-family:var(--serif);font-weight:900;font-size:64px;line-height:.9">3</span><span class="label">Etapa del noticing</span></div>
+            <p class="cite" style="margin:6px 0 16px">Jacobs et al. (2010)</p>
+            <div style="display:flex;flex-direction:column;gap:16px;font-size:19px;line-height:1.35">
+              <span><b style="font-weight:800">Atender.</b> Notar los eventos significativos del aula.</span>
+              <span><b style="font-weight:800">Interpretar.</b> Dar sentido a lo notado con conocimiento teórico y práctico.</span>
+              <span><b style="font-weight:800">Decidir.</b> Decidir cómo responder a lo notado e interpretado.</span>
+            </div>
+          </div>
+          <div style="border-left:4px solid var(--bg);padding-left:30px">
+            <div style="display:flex;align-items:baseline;gap:14px"><span style="font-family:var(--serif);font-weight:900;font-size:64px;line-height:.9">4</span><span class="label">Enfoque didáctico</span></div>
+            <p class="cite" style="margin:6px 0 16px">Eje nominal</p>
+            <div style="display:flex;flex-direction:column;gap:12px">
+              <span class="pill" style="align-self:flex-start">Indagación</span>
+              <span class="pill" style="align-self:flex-start">Modelización</span>
+              <span class="pill" style="align-self:flex-start">Naturaleza de las ciencias</span>
+              <span class="pill" style="align-self:flex-start">Cuestiones sociocientíficas</span>
+            </div>
+          </div>
+        </div>
+        <p class="small" style="border-top:4px solid var(--bg);padding-top:12px;margin-top:14px">Cada extracto recibe un código de cada familia: la fase y la etapa lo ubican en una celda de la matriz; el enfoque es un segundo eje.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     30 · UN EXTRACTO, PASO A PASO
+     ========================================================= -->
+<section class="slide" aria-label="Un extracto codificado">
+  <div class="pad">
+    <div class="head reveal d1"><h2 class="hl">Un extracto, paso a paso</h2><span class="eyebrow">P1 · Bitácora 1</span></div>
+    <div style="display:grid;grid-template-columns:1fr 50px .8fr 50px 1.35fr;flex:1;align-items:center">
+      <div class="tile ink reveal d2" style="height:100%;display:flex;flex-direction:column;justify-content:center">
+        <span class="label">Extracto 7:12</span>
+        <p style="font-family:var(--serif);font-weight:800;font-size:54px;line-height:1.1;margin-top:28px">«Pude haber incluido actividades de comparación entre distintos tipos de plantas»</p>
+      </div>
+      <div style="font-family:var(--serif);font-weight:900;font-size:60px;text-align:center" class="reveal d3">→</div>
+      <div class="reveal d3" style="display:flex;flex-direction:column;gap:22px">
+        <span class="label">Tres códigos</span>
+        <div><span class="pill" style="font-size:22px">Métodos alternativos</span><p class="small" style="margin-top:6px">Fase 4 de ALACT</p></div>
+        <div><span class="pill" style="font-size:22px;background:var(--paper);color:var(--ink);outline:4px solid var(--ink)">Interpretar</span><p class="small" style="margin-top:10px">Etapa 2 del noticing</p></div>
+        <div><span class="pill" style="font-size:22px">Modelización</span><p class="small" style="margin-top:6px">Enfoque didáctico</p></div>
+      </div>
+      <div style="font-family:var(--serif);font-weight:900;font-size:60px;text-align:center" class="reveal d4">→</div>
+      <div class="reveal d5">
+        <span class="label">Su celda en la matriz</span>
+        <div style="display:grid;grid-template-columns:150px repeat(3,1fr);margin-top:20px;font-size:19px;font-weight:700">
+          <span></span><span style="text-align:center;padding:10px 0;font-weight:800;font-size:16px;letter-spacing:.06em;text-transform:uppercase">Atender</span><span style="text-align:center;padding:10px 0;font-weight:800;font-size:16px;letter-spacing:.06em;text-transform:uppercase;background:var(--ink);color:var(--bg)">Interpretar</span><span style="text-align:center;padding:10px 0;font-weight:800;font-size:16px;letter-spacing:.06em;text-transform:uppercase">Decidir</span>
+          <span style="padding:18px 10px 18px 0;text-align:right">Acción</span><span style="border:2px solid var(--ink)"></span><span style="border:2px solid var(--ink)"></span><span style="border:2px solid var(--ink)"></span>
+          <span style="padding:18px 10px 18px 0;text-align:right">Mirar atrás</span><span style="border:2px solid var(--ink)"></span><span style="border:2px solid var(--ink)"></span><span style="border:2px solid var(--ink)"></span>
+          <span style="padding:18px 10px 18px 0;text-align:right">Conciencia</span><span style="border:2px solid var(--ink)"></span><span style="border:2px solid var(--ink)"></span><span style="border:2px solid var(--ink)"></span>
+          <span style="padding:18px 10px 18px 0;text-align:right;font-weight:800;background:var(--ink);color:var(--bg)">Alternativas</span><span style="border:2px solid var(--ink)"></span><span style="border:2px solid var(--ink);display:flex;align-items:center;justify-content:center"><b style="width:44px;height:44px;border-radius:50%;background:var(--ink);color:var(--bg);display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:26px">1</b></span><span style="border:2px solid var(--ink)"></span>
+          <span style="padding:18px 10px 18px 0;text-align:right">Ensayo</span><span style="border:2px solid var(--ink)"></span><span style="border:2px solid var(--ink)"></span><span style="border:2px solid var(--ink)"></span>
+        </div>
+        <p class="small" style="margin-top:14px;text-align:right">Fase 4 × Interpretar</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     31 · MATRIZ DE TRAYECTORIAS REFLEXIVAS (SVG animado)
+     ========================================================= -->
+<section class="slide" aria-label="Matriz de trayectorias reflexivas">
+  <div class="pad">
+    <div class="head reveal d1" style="margin-bottom:20px"><h2 class="hl" style="font-size:80px">Matriz de trayectorias reflexivas</h2><span class="eyebrow">Cuatro sesiones</span></div>
+    <svg class="reveal d2" viewBox="0 0 1700 760" style="width:1700px;height:700px;align-self:center" font-family="Manrope" aria-label="Matriz: filas fases ALACT, columnas etapas del noticing, con una trayectoria que une cuatro puntos">
+      <!-- column header -->
+      <text x="780" y="30" text-anchor="middle" font-size="20" font-weight="800" letter-spacing="3" fill="#1F4A3B">ETAPAS DEL NOTICING · JACOBS ET AL. (2010) →</text>
+      <g font-family="Bodoni Moda" font-weight="900" font-size="38" fill="#1F4A3B" text-anchor="middle">
+        <text x="490" y="88">Atender</text><text x="780" y="88">Interpretar</text><text x="1070" y="88">Decidir</text>
+      </g>
+      <!-- grid: 3 cols × 5 rows, x 345..1215, y 110..660 -->
+      <g fill="#EEF4F0"><rect x="345" y="110" width="870" height="110"/><rect x="345" y="330" width="870" height="110"/><rect x="345" y="550" width="870" height="110"/></g>
+      <g stroke="#1F4A3B" stroke-width="4" fill="none">
+        <rect x="345" y="110" width="870" height="550"/>
+        <line x1="635" y1="110" x2="635" y2="660"/><line x1="925" y1="110" x2="925" y2="660"/>
+      </g>
+      <g stroke="#1F4A3B" stroke-width="2" opacity=".35"><line x1="345" y1="220" x2="1215" y2="220"/><line x1="345" y1="330" x2="1215" y2="330"/><line x1="345" y1="440" x2="1215" y2="440"/><line x1="345" y1="550" x2="1215" y2="550"/></g>
+      <!-- row labels (ALACT) -->
+      <text x="20" y="390" font-size="20" font-weight="800" letter-spacing="3" fill="#1F4A3B" transform="rotate(-90 20 390)" text-anchor="middle">FASES ALACT · KORTHAGEN (2010)</text>
+      <g font-size="25" font-weight="700" fill="#1F4A3B">
+        <text x="70" y="174"><tspan font-family="Bodoni Moda" font-weight="900" font-size="32">1 </tspan> Acción</text>
+        <text x="70" y="284"><tspan font-family="Bodoni Moda" font-weight="900" font-size="32">2 </tspan> Mirar atrás</text>
+        <text x="70" y="394"><tspan font-family="Bodoni Moda" font-weight="900" font-size="32">3 </tspan> Conciencia</text>
+        <text x="70" y="504"><tspan font-family="Bodoni Moda" font-weight="900" font-size="32">4 </tspan> Alternativas</text>
+        <text x="70" y="614"><tspan font-family="Bodoni Moda" font-weight="900" font-size="32">5 </tspan> Ensayo</text>
+      </g>
+      <!-- links to didactic approaches -->
+      <g stroke="#1F4A3B" stroke-width="2.5" stroke-dasharray="4 8" fill="none" opacity=".7">
+        <line x1="490" y1="165" x2="1400" y2="170"/><line x1="780" y1="275" x2="1400" y2="300"/><line x1="1070" y1="495" x2="1400" y2="300"/><line x1="1070" y1="495" x2="1400" y2="560"/>
+      </g>
+      <!-- trajectory -->
+      <path class="draw" d="M490 165 C 640 150, 740 210, 780 275 S 800 360, 780 385 S 1000 380, 1070 495" fill="none" stroke="#1F4A3B" stroke-width="7" stroke-linecap="round"/>
+      <g font-family="Bodoni Moda" font-weight="900" font-size="34" text-anchor="middle">
+        <circle cx="490" cy="165" r="34" fill="#1F4A3B"/><text x="490" y="177" fill="#FFFFFF">1</text>
+        <circle cx="780" cy="275" r="34" fill="#1F4A3B"/><text x="780" y="287" fill="#FFFFFF">2</text>
+        <circle cx="780" cy="385" r="34" fill="#1F4A3B"/><text x="780" y="397" fill="#FFFFFF">3</text>
+        <circle cx="1070" cy="495" r="34" fill="#1F4A3B"/><text x="1070" y="507" fill="#FFFFFF">4</text>
+      </g>
+      <!-- didactic approaches axis -->
+      <text x="1400" y="88" font-family="Bodoni Moda" font-weight="900" font-size="34" fill="#1F4A3B">Enfoques didácticos</text>
+      <g font-size="24" font-weight="700" fill="#1F4A3B">
+        <rect x="1386" y="156" width="28" height="28" fill="#1F4A3B"/><text x="1430" y="179">Indagación</text>
+        <rect x="1386" y="286" width="28" height="28" fill="#1F4A3B"/><text x="1430" y="309">Modelización</text>
+        <rect x="1386" y="416" width="28" height="28" fill="none" stroke="#1F4A3B" stroke-width="4"/><text x="1430" y="439">Naturaleza de las ciencias</text>
+        <rect x="1386" y="546" width="28" height="28" fill="#1F4A3B"/><text x="1430" y="569">Cuestiones</text><text x="1430" y="597">sociocientíficas</text>
+      </g>
+      <!-- annotations -->
+      <g font-size="21" font-weight="500" fill="#1F4A3B">
+        <rect x="345" y="690" width="420" height="64" fill="#1F4A3B"/><text x="365" y="730" fill="#FFFFFF" font-weight="700">Cada punto: un extracto codificado</text>
+        <rect x="795" y="690" width="420" height="64" fill="#EEF4F0"/><text x="815" y="730" font-weight="700">La línea une las cuatro sesiones</text>
+        <rect x="1245" y="690" width="455" height="64" fill="#1F4A3B"/><text x="1265" y="730" fill="#FFFFFF" font-weight="700">Los enfoques, un segundo eje nominal</text>
+      </g>
+    </svg>
+  </div>
+</section>
+
+<!-- =========================================================
+     32 · SECTION OPENER — CONCLUSIONES
+     ========================================================= -->
+<section class="slide" aria-label="Sección 5">
+  <div class="opener">
+    <div class="panel wipe"><div class="eyebrow">Parte cinco</div><div class="jumbo">05</div></div>
+    <div class="right">
+      <h2 class="hl-lg reveal d2">Resultados</h2>
+      <div class="rule reveal d3" style="width:200px"></div>
+      <p class="lede reveal d4" style="width:820px">Las trayectorias reflexivas de tres bitácoras y lo que aprendimos de ellas.</p>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     RESULTADOS · MATRIZ INTERACTIVA DE TRAYECTORIAS
+     Toca un nodo para leer sus extractos; Reproducir recorre
+     la trayectoria en el orden del texto.
+     ========================================================= -->
+<section class="slide" aria-label="Matriz interactiva de trayectorias reflexivas" id="mx">
+  <div class="pad" style="padding:52px 90px 84px">
+    <div class="head reveal d1" style="margin-bottom:20px;padding-bottom:18px"><h2 class="hl" style="font-size:68px">Trayectorias de tres casos</h2><span class="eyebrow">Datos ATLAS.ti</span></div>
+    <div class="mx-tabs reveal d2" id="mxTabs" role="tablist" aria-label="Caso"></div>
+    <div class="mx-main reveal d3">
+      <div class="mx-card">
+        <svg id="mxSvg" viewBox="0 0 1000 500" role="group" aria-label="Matriz de fases ALACT por etapas del noticing"></svg>
+        <div class="mx-controls">
+          <button class="mx-ctl primary" id="mxPlay" type="button">Reproducir</button>
+          <button class="mx-ctl" id="mxPrev" type="button">Anterior</button>
+          <button class="mx-ctl" id="mxNext" type="button">Siguiente</button>
+          <button class="mx-ctl" id="mxAll" type="button">Ver todo</button>
+          <div class="mx-progress" aria-hidden="true"><i id="mxBar"></i></div>
+          <div class="mx-step" id="mxStep" aria-live="polite"></div>
+        </div>
+      </div>
+      <div class="mx-side">
+        <div class="mx-minis" id="mxMinis" aria-label="Las tres bitácoras del caso"></div>
+        <div class="mx-panel" id="mxPanel" aria-live="polite"></div>
+      </div>
+    </div>
+    <p class="cite reveal d4" style="margin-top:12px">Tres primeras bitácoras por caso, en orden cronológico · Número del nodo: paso en que se llega a la celda · «también»: pasos en que la trayectoria vuelve a ella · Tamaño: extractos</p>
+  </div>
+</section>
+
+<!-- =========================================================
+     33 · SEIS CONCLUSIONES
+     ========================================================= -->
+<section class="slide" aria-label="Conclusiones">
+  <div class="pad">
+    <div class="head reveal d1"><h2 class="hl">Seis conclusiones</h2><span class="eyebrow">Mapeo de trayectorias</span></div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr;gap:24px;flex:1">
+      <div class="tile ink reveal d2"><div class="num" style="font-size:52px">1</div><h3 style="font-size:34px;margin:10px 0 10px">La escritura estructurada acorta la brecha</h3><p class="small">La bitácora da tiempo y andamiaje para convertir la experiencia de aula en conocimiento profesional transferible.</p></div>
+      <div class="tile paper reveal d3"><div class="num" style="font-size:52px">2</div><h3 style="font-size:34px;margin:10px 0 10px">La disonancia gatilla la mirada profunda</h3><p class="small">Las disonancias cognitivas, epistemológicas y emocionales profundizan el noticing. Conviene acompañarlas, no minimizarlas.</p></div>
+      <div class="tile ink reveal d4"><div class="num" style="font-size:52px">3</div><h3 style="font-size:34px;margin:10px 0 10px">Lo afectivo es constitutivo</h3><p class="small">Emoción, ética y epistemología disciplinar forman parte del conocimiento profesional y de la identidad.</p></div>
+      <div class="tile paper reveal d5"><div class="num" style="font-size:52px">4</div><h3 style="font-size:34px;margin:10px 0 10px">Trayectorias no lineales y recursivas</h3><p class="small">El proceso es situado y heterogéneo, ni lineal ni estrictamente cíclico. Pide evaluarlo de manera longitudinal.</p></div>
+      <div class="tile ink reveal d6"><div class="num" style="font-size:52px">5</div><h3 style="font-size:34px;margin:10px 0 10px">La matriz sirve para analizar y formar</h3><p class="small">Hace visibles patrones y transiciones, y permite retroalimentar la trayectoria. Falta refinarla y validarla.</p></div>
+      <div class="tile paper reveal d7"><div class="num" style="font-size:52px">6</div><h3 style="font-size:34px;margin:10px 0 10px">Reflexionar es reorganizar desde dentro</h3><p class="small">No se trata de recuperar lo que ya se sabe, sino de reorganizar el repertorio tácito para actuar con deliberación.</p></div>
+    </div>
+    <p class="cite reveal d8" style="margin-top:18px">Alcance: tres casos en profundidad, datos de bitácoras y videos de discusión, y primera iteración del instrumento.</p>
+  </div>
+</section>
+
+<!-- =========================================================
+     34 · STATEMENT — SE CONSTITUYEN MUTUAMENTE
+     ========================================================= -->
+<section class="slide" aria-label="Noticing y reflexión se constituyen mutuamente">
+  <div class="pad" style="flex-direction:row;align-items:center;gap:60px">
+    <div style="flex:1;display:flex;flex-direction:column;gap:44px">
+      <div class="orn reveal d1"><span>en síntesis</span></div>
+      <h2 class="hl-lg reveal d2" style="font-size:124px">Noticing y reflexión se constituyen mutuamente.</h2>
+      <p class="lede reveal d3">La reflexión abre el espacio para que el noticing opere; el noticing le da a la reflexión un objeto concreto: un episodio de aula que vale la pena examinar.</p>
+    </div>
+    <div class="frame reveal d3" style="width:640px;height:640px;flex:none;background:#fff"><img src="assets/slide22_img1.jpg" alt="Cubo con ideas, libros y piezas de rompecabezas" style="object-fit:cover"></div>
+  </div>
+</section>
+
+<!-- =========================================================
+     35 · EQUIPO Y AGRADECIMIENTOS
+     ========================================================= -->
+<section class="slide" aria-label="Equipo y agradecimientos">
+  <div class="pad" style="flex-direction:row;gap:60px">
+    <div class="reveal d1" style="width:980px;height:610px;flex:none;align-self:center;overflow:hidden"><img src="assets/slide23_img1.png" alt="Equipo de investigación" style="width:100%;height:100%;object-fit:cover;max-width:none;max-height:none;display:block"></div>
+    <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:34px">
+      <div class="eyebrow reveal d2">Agradecimientos</div>
+      <h2 class="hl reveal d3" style="font-size:80px">Una investigación en equipo</h2>
+      <div class="rule reveal d4"></div>
+      <p class="body reveal d4">Agencia Nacional de Investigación y Desarrollo (ANID) de Chile, Beca de Doctorado Nacional n.° 21263841.</p>
+      <p class="body reveal d5">Pontificia Universidad Católica de Valparaíso, Proyectos de Investigación e Innovación Docente, Subvención n.° 26.34.INV.QUI.01.</p>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     36 · CLOSING — GRACIAS
+     ========================================================= -->
+<section class="slide ink" aria-label="Gracias" data-nobrand>
+  <div class="frame wipe" style="position:absolute;left:0;top:0;width:820px;height:1080px;border:0"><img src="assets/campus.jpg" alt="Campus de la Universidad Distrital"></div>
+  <div style="position:absolute;left:900px;right:90px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;gap:40px">
+    <div class="eyebrow reveal d1">V Coloquio de Prácticas Profesionales en el PALB</div>
+    <div class="reveal d2" style="font-family:var(--serif);font-weight:900;font-size:230px;line-height:.85;letter-spacing:-.03em">Gracias</div>
+    <div class="rule reveal d3" style="width:200px"></div>
+    <div class="reveal d3"><p style="font-family:var(--serif);font-weight:800;font-size:44px">Prof. Jaime Solís Pinilla</p><p class="label" style="margin-top:10px">Pontificia Universidad Católica de Valparaíso, Chile</p><p style="margin-top:18px;font-size:32px;font-weight:700;letter-spacing:.02em">jaime.solis@pucv.cl</p></div>
+    <div class="logo-row reveal d4" style="background:#fff;padding:18px 28px;gap:30px;align-self:flex-start">
+      <img src="assets/logos/ud.png" alt="Universidad Distrital" style="height:70px">
+      <img src="assets/logos/fce.png" alt="Facultad de Ciencias y Educación" style="height:62px">
+      <img src="assets/logos/biopraxis.png" alt="BIOpraxis" style="height:66px">
+      <img src="assets/logos/biologia.png" alt="Licenciatura en Biología UD" style="height:66px">
+    </div>
+  </div>
+</section>
+
+<!-- Membrete institucional (fuera de las slides, dentro del stage) -->
+<div class="brandbar" aria-label="Logos institucionales">
+  <img src="assets/logos/ud.png" alt="Universidad Distrital Francisco José de Caldas">
+  <img src="assets/logos/fce.png" alt="Facultad de Ciencias y Educación">
+  <img class="bp" src="assets/logos/biopraxis.png" alt="BIOpraxis">
+  <img src="assets/logos/biologia.png" alt="Licenciatura en Biología UD">
+  <span class="ev">V Coloquio de Prácticas Profesionales en el PALB</span>
+</div>
+
+</main>
+</div>
+
+<!-- Presenter chrome (outside the stage) -->
+<div class="progress" id="progress"></div>
+<div class="counter" id="counter"></div>
+<button class="toc-btn" id="tocBtn" type="button" aria-haspopup="dialog" aria-controls="toc" title="Índice (tecla I)">Índice</button>
+<div class="toc" id="toc" role="dialog" aria-modal="true" aria-label="Índice de secciones">
+  <div class="toc-panel">
+    <div class="toc-head"><h2>Índice</h2><button class="toc-close" id="tocClose" type="button">Cerrar</button></div>
+    <div class="toc-list" id="tocList"></div>
+    <p class="toc-hint">Tecla <b>I</b> abre o cierra el índice · <b>Esc</b> lo cierra · las flechas siguen avanzando la presentación.</p>
+  </div>
+</div>
+<div class="edit-hotzone" id="editHotzone"></div>
+<button class="edit-toggle" id="editToggle" title="Modo edición (E)">Editar</button>
+
+<script>
+/* ===========================================
+   SLIDE PRESENTATION CONTROLLER
+   Keyboard (←/→, espacio, PgUp/PgDn, Inicio/Fin),
+   rueda del mouse, swipe táctil, escalado del stage.
+   =========================================== */
+class SlidePresentation {
+  constructor() {
+    this.slides = [...document.querySelectorAll('.slide')];
+    this.stage = document.getElementById('deckStage');
+    this.progress = document.getElementById('progress');
+    this.counter = document.getElementById('counter');
+    const fromHash = parseInt(location.hash.replace('#', ''), 10);
+    this.current = Number.isFinite(fromHash) ? fromHash - 1 : 0;
+    this.setupStageScale();
+    this.setupKeyboard();
+    this.setupWheel();
+    this.setupTouch();
+    this.show(this.current);
+  }
+  setupStageScale() {
+    const scale = () => {
+      const k = Math.min(innerWidth / 1920, innerHeight / 1080);
+      const x = (innerWidth - 1920 * k) / 2, y = (innerHeight - 1080 * k) / 2;
+      this.stage.style.transform = `translate(${x}px, ${y}px) scale(${k})`;
+    };
+    scale(); addEventListener('resize', scale);
+  }
+  setupKeyboard() {
+    document.addEventListener('keydown', e => {
+      if (document.body.classList.contains('editing') || document.body.classList.contains('toc-open')) return;
+      if (['ArrowRight', 'ArrowDown', ' ', 'PageDown'].includes(e.key)) { e.preventDefault(); this.next(); }
+      if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); this.prev(); }
+      if (e.key === 'Home') this.show(0);
+      if (e.key === 'End') this.show(this.slides.length - 1);
+    });
+  }
+  setupWheel() {
+    let lock = false;
+    addEventListener('wheel', e => {
+      if (lock || document.body.classList.contains('editing') || Math.abs(e.deltaY) < 30 || (e.target.closest && e.target.closest('.mx-panel'))) return;
+      lock = true; e.deltaY > 0 ? this.next() : this.prev();
+      setTimeout(() => lock = false, 700);
+    }, { passive: true });
+  }
+  setupTouch() {
+    let sx = 0, sy = 0;
+    addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+    addEventListener('touchend', e => {
+      const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) dx < 0 ? this.next() : this.prev();
+    });
+  }
+  next() { this.show(this.current + 1); }
+  prev() { this.show(this.current - 1); }
+  show(i) {
+    this.current = Math.max(0, Math.min(i, this.slides.length - 1));
+    this.slides.forEach((s, n) => {
+      const on = n === this.current;
+      s.classList.toggle('active', on);
+      s.classList.toggle('visible', on);
+    });
+    this.progress.style.width = ((this.current + 1) / this.slides.length * 100) + '%';
+    this.counter.textContent = `${String(this.current + 1).padStart(2, '0')} / ${this.slides.length}`;
+    this.stage.classList.toggle('nobrand', this.slides[this.current].hasAttribute('data-nobrand'));
+    history.replaceState(null, '', '#' + (this.current + 1));
+  }
+}
+const deck = new SlidePresentation();
+
+/* ===========================================
+   MATRIZ INTERACTIVA DE TRAYECTORIAS
+   Datos: exportación ATLAS.ti, tres casos × tres bitácoras.
+   =========================================== */
+(() => {
+const DATA = [{"key": "P1-B1", "p": "P1", "n": 1, "name": "P1 · Bitácora 1", "topic": "Estructuras de las plantas", "approach": "Modelización", "ex": [{"id": "7:1", "text": "Previamente al inicio de la actividad relacionada a la lista de cotejo de estructuras de las plantas, durante el levantamiento de ideas previas, se solicita a algunos alumnos que dibujen una planta en la pizarra, esperando que los alumnos dibujaran una planta con flores y sin raíces.", "codes": ["Action", "Attending", "Modeling"]}, {"id": "7:2", "text": "No obstante, ninguno de los dibujos presentó flores, y la mitad incluía raíces, contrario a otro curso del mismo nivel que realizó la misma actividad previamente.", "codes": ["Action", "Attending", "Modeling"]}, {"id": "7:3", "text": "Por lo cual se debió realizar un cambio de enfoque en la actividad, uniendo los dibujos, concluyendo que las plantas necesitan las raíces, tallo y hojas y que estas 3 son las estructuras principales.", "codes": ["Deciding how to respond", "Modeling", "Trial"]}, {"id": "7:4", "text": "De acuerdo con investigaciones de posibles respuestas, se esperaba que lo mas común era el dibujo de una flor y la ausencia de raíces, lo cual se demostró realizando la actividad en otro curso del mismo nivel. Por lo que el enfoque indagatorio de la funcionalidad de las estructuras de las plantas no fue tan complejo y fue más directo, ya que no existían tantas preconcepciones distintas.", "codes": ["Interpreting", "Looking back on the action", "Modeling"]}, {"id": "7:5", "text": "Me sorprendí por el suceso, pregunté a alguno de los alumnos que dibujaron las raíces y respondieron que si no las dibujaban hacían maceteros.", "codes": ["Attending", "Looking back on the action", "Modeling"]}, {"id": "7:6", "text": "Lo cual significaba que comprendían correctamente que las plantas constaban esencialmente de 3 estructuras, hojas, tallo y raíz. Siento que subestime a la realidad de ejercer la docencia.", "codes": ["Awareness of essential aspects", "Interpreting", "Modeling"]}, {"id": "7:7", "text": "Que, si bien un enfoque constructivista basado en el cambio conceptual es una buena opción para empezar una clase, no se debe basar solo en la literatura que respalda las posibles preconcepciones,", "codes": ["Awareness of essential aspects", "Interpreting", "Modeling"]}, {"id": "7:8", "text": "En la modificación realizada comencé directamente con el aprendizaje significativo con los conocimientos previos de los alumnos, reforzando lo que sabían aplicado a plantas reales.", "codes": ["Deciding how to respond", "Modeling", "Trial"]}, {"id": "7:9", "text": "Desde mi perspectiva, lo que gatilló esa situación fue la sorpresa de ver que, dentro del mismo centro de aprendizaje y al mismo nivel, los estudiantes respondieron tal como lo esperaba. No anticipaba encontrar ideas previas tan cercanas al contenido trabajado, lo cual llamó mi atención.", "codes": ["Interpreting", "Looking back on the action", "Modeling"]}, {"id": "7:10", "text": "Desde la perspectiva de los estudiantes, creo que ellos comprendieron de manera intuitiva que no se trataba simplemente de dibujar una planta como lo harían habitualmente, sino que, al estar en un contexto de clase, entendieron que debían orientarse hacia una respuesta más educativa y ajustada al propósito de aprendizaje.", "codes": ["Interpreting", "Looking back on the action", "Modeling"]}, {"id": "7:11", "text": "positivamente, porque al trabajar directamente desde el aprendizaje significativo pude avanzar más fácilmente en los contenidos en la clase.", "codes": ["Awareness of essential aspects", "Deciding how to respond", "Modeling"]}, {"id": "7:12", "text": "Si bien usar los conocimientos previos como anclajes cognitivos fue una buena opción. Pude haber incluido actividades de comparación entre distintos tipos de plantas o simplemente enfrentarlos a una confrontación cognitiva dibujando yo una planta solo con la flor y preguntar si era una planta o no. De esta forma podría confirmar el nivel que manejaban de los conceptos de estructuras de", "codes": ["Alternative methods of action", "Interpreting", "Modeling"]}]}, {"key": "P1-B2", "p": "P1", "n": 2, "name": "P1 · Bitácora 2", "topic": "Sensación térmica", "approach": "Modelización", "ex": [{"id": "7:13", "text": "Durante una clase, estaba explicando el concepto de sensación térmica y su diferencia con la temperatura. Uno de los estudiantes se mostró particularmente confundido. Me interrumpía constantemente con preguntas, porque no lograba entender cuál era exactamente la diferencia entre ambos términos.", "codes": ["Action", "Interpreting", "Modeling"]}, {"id": "7:14", "text": "A pesar de que intenté explicárselo de varias maneras —con ejemplos, comparaciones y analogías—, seguía sin entenderlo. La confusión persistía, y se notaba que el estudiante se frustraba con cada intento fallido.", "codes": ["Interpreting", "Modeling", "Trial"]}, {"id": "7:15", "text": "En ese momento, otro compañero se ofreció espontáneamente a explicarlo. Le di la palabra, y su explicación fue bastante peculiar, en un tono más informal, algo así como desde el lenguaje cotidiano entre ellos. No recuerdo sus palabras exactas.\n \nLo curioso fue que, aunque su explicación no fue técnicamente precisa, logro ayudar a que el estudiante confundido comprendiera correctamente y me lo pudiera explicar.", "codes": ["Action", "Interpreting", "Modeling"]}, {"id": "7:16", "text": "Seleccioné ese suceso porque fue un momento que ilustró con claridad el valor del aprendizaje colaborativo dentro del aula. Me hizo reflexionar sobre cómo, a veces, una explicación entre pares\n—aunque no sea técnicamente perfecta— puede ser más efectiva que una explicación docente, especialmente cuando se utiliza un lenguaje más cercano a la realidad y vivencias de los propios estudiantes.", "codes": ["Awareness of essential aspects", "Interpreting", "Modeling"]}, {"id": "7:17", "text": "Me preocupaba que se desmotivara o que sintiera que no era capaz de comprender algo que yo consideraba fundamental.", "codes": ["Awareness of essential aspects", "Interpreting", "Modeling"]}, {"id": "7:18", "text": "Sin embargo, cuando el compañero intervino de forma espontánea y logró ayudarlo —aunque con una explicación informal y poco técnica—, sentí una mezcla de sorpresa y alivio. Me di cuenta de que no todo depende del docente y que los estudiantes, al sentirse parte activa del aprendizaje, pueden ser agentes muy potentes en la construcción del conocimiento.", "codes": ["Awareness of essential aspects", "Interpreting", "Modeling"]}, {"id": "7:19", "text": "Fue un recordatorio valioso de que la enseñanza va más allá de transmitir información correctamente; también implica crear un espacio donde los estudiantes se sientan cómodos para equivocarse, ayudarse y crecer juntos. Me reafirma en la idea de seguir fomentando ese tipo de interacciones en el aula.", "codes": ["Awareness of essential aspects", "Interpreting", "Modeling"]}, {"id": "7:20", "text": "El principal desafío fue transformar un concepto abstracto, como la diferencia entre temperatura y sensación térmica, en algo tangible y comprensible. La oportunidad surgió cuando, a través de una explicación más cotidiana y cercana entre estudiantes, el contenido logró aterrizarse en una experiencia concreta, facilitando su comprensión. Esto demuestra la importancia de conectar lo científico con lo vivido para favorecer el aprendizaje.", "codes": ["Awareness of essential aspects", "Interpreting", "Modeling"]}, {"id": "7:21", "text": "Desde mi perspectiva, lo que gatilló la situación fue la complejidad del concepto y la frustración del estudiante al no entenderlo, a pesar de mis explicaciones. Yo intentaba abordar la diferencia entre temperatura y sensación térmica desde un enfoque más técnico, pero eso no lograba conectar con su experiencia.", "codes": ["Awareness of essential aspects", "Looking back on the action", "Modeling"]}, {"id": "7:22", "text": "Desde la perspectiva del estudiante, probablemente lo que lo llevó a seguir preguntando fue su genuino interés por entender y la incomodidad de sentirse perdido. Para el compañero que intervino, creo que el gatillante fue el deseo de ayudar y aportar desde su forma de comprender, usando un lenguaje más simple y cercano. Esa dinámica espontánea entre pares permitió que el concepto se volviera más claro y tangible para todos.", "codes": ["Interpreting", "Looking back on the action", "Modeling"]}, {"id": "7:23", "text": "Creo que la interacción fue percibida de forma positiva y cercana por los estudiantes. Se generó un ambiente de colaboración y confianza, donde quedó claro que todos podían participar activamente del aprendizaje, no solo escuchando, sino también explicando.", "codes": ["Interpreting", "Looking back on the action", "Modeling"]}, {"id": "7:24", "text": "Pienso que entendieron que no hay una única forma correcta de aprender o explicar y que, a veces, una explicación entre compañeros puede ser igual o más efectiva que la del profesor. También sintieron que sus voces y experiencias valen dentro del aula, lo que refuerza su autoestima y disposición a participar.", "codes": ["Awareness of essential aspects", "Interpreting", "Modeling"]}, {"id": "7:25", "text": "La evidencia más clara fue el cambio en la actitud del estudiante que no entendía, quien pasó de la frustración a la comprensión, expresándolo incluso con palabras. Además, otros estudiantes mostraron sonrisas, asentimientos y atención renovada, señales de que se sintieron parte de algo significativo y que el momento tuvo un impacto real en la dinámica del grupo.", "codes": ["Interpreting", "Looking back on the action", "Modeling"]}, {"id": "7:26", "text": "Mi decisión de permitir y fomentar que un compañero explicara el concepto, en lugar de insistir solo en mi explicación, fue clave para que la situación avanzara.", "codes": ["Deciding how to respond", "Looking back on the action", "Modeling"]}, {"id": "7:27", "text": "Al ceder ese espacio, promoví un ambiente más participativo y colaborativo, donde los estudiantes se sintieron más libres para expresarse y ayudarse entre ellos.", "codes": ["Interpreting", "Looking back on the action", "Modeling"]}, {"id": "7:28", "text": "Esta elección mostró que confío en sus capacidades y que valoro sus aportes, lo que probablemente motivó al alumno a intentarlo y al estudiante confundido a abrirse a una explicación diferente. En resumen, mi decisión facilitó un aprendizaje más activo y significativo, rompiendo la rigidez de la enseñanza tradicional y favoreciendo la conexión entre el contenido y la experiencia de los estudiantes", "codes": ["Interpreting", "Looking back on the action", "Modeling"]}, {"id": "7:29", "text": "Otra alternativa que pude haber considerado fue usar más ejemplos visuales o demostrativos, mostrando cómo se siente el frío o calor en distintas partes del cuerpo, o empleando objetos para representar la diferencia entre temperatura y sensación térmica, haciendo el concepto más tangible desde lo sensorial. También podría haber realizado una pequeña actividad práctica donde los estudiantes experimentaran directamente esa diferencia, por ejemplo, tocando objetos a la misma temperatura pero con distintas sensaciones, como agua con hielo frente a agua tibia con viento.\n \nOtra opción habría sido dividir a los estudiantes en grupos pequeños para que discutieran y construyeran juntos una explicación, fomentando la colaboración entre ellos con mi rol más de guía que de expositor.", "codes": ["Alternative methods of action", "Deciding how to respond", "Modeling"]}, {"id": "7:30", "text": "Además, podía preguntar directamente al estudiante confundido qué ejemplos o\n\nsituaciones cotidianas le resultaban familiares para adaptar la explicación a su contexto personal. Elegí permitir que un compañero explicara porque confiaba en que esa participación espontánea podría acercar el concepto a un lenguaje más cotidiano, pero reconozco que estas otras estrategias también podrían complementar y enriquecer la comprensión desde diferentes ángulos.", "codes": ["Alternative methods of action", "Interpreting", "Modeling"]}]}, {"key": "P1-B3", "p": "P1", "n": 3, "name": "P1 · Bitácora 3", "topic": "Ley de Ohm", "approach": "Cuestiones sociocientíficas", "ex": [{"id": "7:31", "text": "Un alumno entrega un dato de la fórmula de ley de ohm, en vez de corregirlo decido escribirlo mal y los alumnos siguen desarrollándolo de igual manera, luego comparo con los ejercicios que tengo resueltos y ellos ven que no da igual, entonces les pregunto por qué. ellos dicen que pudo ser la calculadora,", "codes": ["Action", "Attending", "Literacy"]}, {"id": "7:32", "text": "asta que tuve que decir si la formula estaba bien y aun asi, tuve que volver a la diapositiva con la fórmula para compararla con la formula escrita pra que se dieran cuenta.", "codes": ["Deciding how to respond", "Literacy", "Trial"]}, {"id": "7:33", "text": "En ese momento me sentí curioso y un poco desconcertado al ver que los estudiantes no cuestionaban el error, lo que me llevó a continuar con la estrategia para ver hasta dónde llegaban con su razonamiento.", "codes": ["Interpreting", "Literacy", "Looking back on the action"]}, {"id": "7:34", "text": "Hoy, al relatarlo, valoro más aún la importancia de detenerse en estos momentos y aprovecharlos como experiencias de aprendizaje. Me hizo reflexionar sobre cómo los estudiantes muchas veces priorizan el procedimiento por sobre la comprensión conceptual.", "codes": ["Awareness of essential aspects", "Interpreting", "Literacy"]}, {"id": "7:35", "text": "La principal oportunidad fue reforzar el concepto de la Ley de Ohm y destacar la importancia de la correcta aplicación de fórmulas físicas.", "codes": ["Awareness of essential aspects", "Interpreting", "Literacy"]}, {"id": "7:36", "text": "El desafío fue generar en los estudiantes la capacidad de identificar inconsistencias por sí mismos, fomentando una actitud crítica ante los errores, incluso si estos vienen del docente. Se trató de pasar de una clase meramente procedimental a una instancia de reflexión y validación de resultados.", "codes": ["Deciding how to respond", "Literacy", "Trial"]}, {"id": "7:37", "text": "Al escribir la fórmula errónea, ellos asumieron que estaba bien, sin revisar ni contrastar con lo previamente aprendido. Desde su perspectiva, creo que asumieron que cualquier error en los resultados se debía a aspectos técnicos como el uso de la calculadora, y no consideraron que podía\nhaber una equivocación en la base del procedimiento, es decir, en la fórmula misma.", "codes": ["Interpreting", "Literacy", "Looking back on the action"]}, {"id": "7:38", "text": "Desde mi perspectiva, la situación se gatilló por la confianza que los estudiantes tienen en la figura del docente.", "codes": ["Awareness of essential aspects", "Interpreting", "Literacy"]}, {"id": "7:39", "text": "Creo que los estudiantes se sintieron confundidos al comparar sus resultados con los ejercicios correctos y ver que no coincidían, pero al mismo tiempo confiaban tanto en la fórmula escrita que buscaron justificaciones externas (como errores de digitación en la calculadora).", "codes": ["Awareness of essential aspects", "Interpreting", "Literacy"]}, {"id": "7:40", "text": "La evidencia de esto fue que varios no dudaron de la fórmula hasta que, incluso después de preguntarlo explícitamente, tuve que mostrarles nuevamente la diapositiva original para que notaran la diferencia. Esa comparación directa les permitió finalmente visualizar el error.", "codes": ["Deciding how to respond", "Literacy", "Looking back on the action"]}, {"id": "7:41", "text": "Esta acción provocó un momento significativo en la clase, donde el foco pasó del resultado a la comprensión conceptual del contenido. Además, mostró a los estudiantes que los errores también pueden ser parte del proceso de aprendizaje..", "codes": ["Awareness of essential aspects", "Interpreting", "Literacy"]}, {"id": "7:42", "text": "Podría haber pedido a los estudiantes que explicaran verbalmente la fórmula antes de escribirla, para identificar si el error era general o de uno solo. También podría haber hecho que ellos mismos compararan sus resultados con las fórmulas del cuaderno antes de darles la solución, fomentando aún más la revisión entre pares.", "codes": ["Alternative methods of action", "Deciding how to respond", "Literacy"]}, {"id": "7:43", "text": "Sin embargo, la alternativa que tomé tuvo un valor didáctico\nimportante, ya que generó sorpresa y discusión, lo cual enriqueció el aprendizaje.", "codes": ["Interpreting", "Literacy", "Looking back on the action"]}]}, {"key": "P2-B1", "p": "P2", "n": 1, "name": "P2 · Bitácora 1", "topic": "Texto científico desordenado", "approach": "Naturaleza de las ciencias", "ex": [{"id": "10:1", "text": "Había un ambiente de participación y energía, y lo más notable fue ver cómo todos (incluso los más callados) estaban atentos y visiblemente interesados por saber cuál era finalmente el orden correcto del texto, estaban como ansiosos por saber. Cuando finalmente revelé la secuencia adecuada, hubo una mezcla de risas, exclamaciones de “¡te dije oh!” y expresiones de “¡puuuucha, casi!”.", "codes": ["Action", "Attending", "NoS"]}, {"id": "10:2", "text": "Pero más allá del juego o la competencia, lo que realmente me marcó fue ver que estaban involucrados emocional e intelectualmente, que el ejercicio les hizo sentido, y que estaban participando entre todos a través del diálogo y el error compartido.", "codes": ["Action", "Interpreting", "NoS"]}, {"id": "10:3", "text": "Seleccioné ese suceso porque no ha sido un caso aislado, ya que en otras clases había notado que el curso responde muy bien cuando la actividad tiene un componente de “desafío” o cierta lógica de competencia. Les gusta saber si lo que hicieron está bien, compararse entre ellos, y tratar de llegar a la respuesta correcta.", "codes": ["Interpreting", "Looking back on the action", "NoS"]}, {"id": "10:4", "text": "Lo vi, por ejemplo, cuando trabajamos con el método científico: estaban súper atentos a si su hipótesis tenía sentido, si el experimento era coherente o si los resultados cuadraban.", "codes": ["Interpreting", "Looking back on the action", "NoS"]}, {"id": "10:5", "text": "En general, siento que los chiquillos cuando sienten que hay una meta clara o que tienen que “descifrar” algo, se motivan mucho más. Por eso esta instancia del plenario con el paper desordenado fue significativa para mí, porque volvió a mostrar ese mismo patrón de entusiasmo cuando hay un reto de por medio.", "codes": ["Interpreting", "Looking back on the action", "NoS"]}, {"id": "10:6", "text": "En ese momento me sentí muy contenta, disfrutando junto a ellos. Me reía con sus reacciones y comentarios, y me alegraba verlos tan metidos en la actividad. Ahora que lo recuerdo también me da un poco de gracia, porque fue uno de esos momentos espontáneos donde todo fluye y se nota que lo están pasando bien mientras trabajan.", "codes": ["Interpreting", "Looking back on the action", "NoS"]}, {"id": "10:7", "text": "Me hace muy feliz saber que les gustan los desafíos, porque eso también me motiva a mí a seguir pensando en cómo desafiarlos más. Me obliga a estar atenta y a buscar actividades que les hagan sentido y que los mantengan activos. En el fondo, siento que si ellos se entusiasman, yo también.", "codes": ["Awareness of essential aspects", "Interpreting", "NoS"]}, {"id": "10:8", "text": "Desde el contenido, la oportunidad que destaco en esta actividad fue poder profundizar en la estructura de un artículo científico de una manera más dinámica. El desafío principal era que los y las estudiantes no sólo reconocieran las secciones clásicas de un paper (introducción, metodología, resultados, discusión), sino que fueran capaces de identificar pistas en el lenguaje y el contenido de cada fragmento para ordenarlo de forma lógica.", "codes": ["Awareness of essential aspects", "Interpreting", "NoS"]}, {"id": "10:9", "text": "No era solo memorizar partes, sino aplicar su criterio y comprensión lectora para reconstruir un texto académico. Eso implicó un nivel más alto de análisis y los sacó del típico formato pasivo de lectura, y siento que la actividad permitió que el contenido cobrara más sentido al estar asociado a una tarea concreta y desafiante, sobre todo cuando además sumo a que todo el curso participe.", "codes": ["Awareness of essential aspects", "Interpreting", "NoS"]}, {"id": "10:10", "text": "Siento que el desafío aquí es continuar utilizando esa dinámica de competencia o resolución de problemas, pero llevándola a un nivel más profundo, donde no solo se resuelven problemas de forma rápida, sino que también se reflexiona sobre el proceso y se pueden hacer conexiones con temas más complejos o con la práctica real de la ciencia.", "codes": ["Awareness of essential aspects", "Interpreting", "NoS"]}, {"id": "10:11", "text": "Desde mi perspectiva, creo que lo que gatilló esa situación fue el formato de la actividad: no era una tarea tradicional ni una corrección individual, sino un ejercicio grupal que implicaba pensar, discutir y luego contrastar las respuestas con las de sus compañeros.", "codes": ["Attending", "Looking back on the action", "NoS"]}, {"id": "10:12", "text": "El hecho de que la actividad tuviera un \"misterio\" por resolver (el orden correcto del paper) y que al final se revelara la respuesta generó expectativa y mantuvo la atención de todos.", "codes": ["Awareness of essential aspects", "Interpreting", "NoS"]}, {"id": "10:13", "text": "Desde la mirada de los estudiantes, creo que lo que los motivó fue precisamente esa sensación de estar enfrentando un desafío. Les gusta saber si están en lo correcto, y disfrutan cuando pueden “competir” de forma sana con sus compañeros.", "codes": ["Awareness of essential aspects", "Interpreting", "NoS"]}, {"id": "10:14", "text": "Además, al ser una actividad que les exigía justificar sus decisiones, les dio un rol activo y les permitió participar desde lo que ellos habían pensado.", "codes": ["Awareness of essential aspects", "Looking back on the action", "NoS"]}, {"id": "10:15", "text": "También el tono relajado del plenario y el espacio para reírse o equivocarse sin presión, probablemente ayudaron a que se sintieran más cómodos y participativos.", "codes": ["Awareness of essential aspects", "Interpreting", "NoS"]}, {"id": "10:16", "text": "Pienso que mis estudiantes percibieron esa interacción como una instancia más lúdica y relajada dentro del trabajo con contenidos que, en otras ocasiones, pueden resultar más formales o rígidos.", "codes": ["Interpreting", "Looking back on the action", "NoS"]}, {"id": "10:17", "text": "Se notaban cómodos, participativos y con ganas de compartir sus respuestas. Lo que me permitió darme cuenta de eso fueron sus actitudes: respondían con entusiasmo, se reían entre ellos (y de ellos mismos), comentaban en voz alta las respuestas de otras duplas, y esperaban atentos el momento en que íbamos a revisar el orden correcto.", "codes": ["Interpreting", "Looking back on the action", "NoS"]}, {"id": "10:18", "text": "Hubo un ambiente de mucha participación espontánea, y no fue necesario pedir silencio o motivar constantemente; la dinámica se sostuvo sola. Además, varios manifestaron expresamente su interés por saber la respuesta correcta, y al finalizar, algunos se quedaron conversando sobre cómo habían armado su secuencia. Todo eso me indica que vivieron la actividad con interés y que les resultó significativa.", "codes": ["Interpreting", "Looking back on the action", "NoS"]}, {"id": "10:19", "text": "Creo que mi decisión de priorizar el plenario en la pizarra fue positiva, aunque originalmente lo tenía planeado como algo de “veremos si alcanzamos”. Decidí enfocarme en eso antes que en un cierre más estructurado, porque percibí que estaban viendo la actividad como un desafío y sentí que les resultaba más entretenido de esa manera.", "codes": ["Interpreting", "Looking back on the action", "NoS"]}, {"id": "10:20", "text": "Quería ver si el enfoque funcionaba de nuevo, como había pasado anteriormente con el método científico, donde la dinámica les había enganchado. Al final, creo que fue una buena elección, porque no solo mantuvo su atención, sino que también los hizo participar de forma activa y divertida.", "codes": ["Interpreting", "Looking back on the action", "NoS"]}, {"id": "10:21", "text": "Mi idea original era que, después de la actividad del paper desordenado, los estudiantes volvieran a responder las mismas preguntas pero con nueva información que habíamos discutido. Sin embargo, no logré hacer esa conexión de manera fluida.", "codes": ["Alternative methods of action", "Looking back on the action", "NoS"]}, {"id": "10:22", "text": "Si pudiera repetir la clase, probablemente eliminaría esa parte de la actividad, ya que no la calculé bien como parte del flujo general de la sesión, y me centraría más en reforzar lo que estaba funcionando en ese momento.", "codes": ["Alternative methods of action", "Looking back on the action", "NoS"]}]}, {"key": "P2-B2", "p": "P2", "n": 2, "name": "P2 · Bitácora 2", "topic": "Preguntas con Plickers", "approach": "Modelización", "ex": [{"id": "10:23", "text": "Como ya me ha pasado otras veces, decidí reajustar sobre la marcha y priorizar una actividad que sé que les gusta mucho, que es responder preguntas usando Plickers. Porque iba a cerrar con una reflexión metacognitiva, pero lo dejé fuera para aprovechar bien el tiempo con algo que realmente los mantiene activos.", "codes": ["Attending", "Modeling", "Trial"]}, {"id": "10:24", "text": "Así que apenas saqué las tarjetas, varios ya sabían lo que venía y empezaron a decir \"ehhh, buena\". Creo que lo que más me gusta de esta actividad es que participan todos. Incluso quienes normalmente no hablan mucho levantan su respuesta tranquilos porque nadie ve lo que pusieron, y siento que eso les da seguridad.", "codes": ["Action", "Interpreting", "Modeling"]}, {"id": "10:25", "text": "Además me han dicho que les gusta porque pueden ver qué contestó la mayoría (en la tele) sin tener que exponerse, y se genera ese momento entretenido en que aparece la gráfica y varios comentan entre risas cosas como “¡te dije!” o “¡sabía que era la B!”.", "codes": ["Action", "Attending", "Modeling"]}, {"id": "10:26", "text": "Esa especie de competencia silenciosa los engancha mucho, y es bacán verlos tan metidos.  Eso sí, me doy cuenta de que se me va harto tiempo en esto. Entre que leen la pregunta, piensan, levantan la tarjeta, vemos la gráfica y luego yo explico por qué era una u otra opción… fácilmente se va más de lo que uno planea.", "codes": ["Action", "Interpreting", "Modeling"]}, {"id": "10:27", "text": "Pero aún así, sentí que era importante detenerme en la retroalimentación de cada pregunta, porque vi que estaban atentos, hacían preguntas, y de verdad querían entender bien cómo resolver este tipo de ítems.", "codes": ["Action", "Awareness of essential aspects", "Modeling"]}, {"id": "10:28", "text": "Como están bien preocupados por la PAES, sentí que ese tiempo estaba bien invertido. Así que siento que fue una clase que salió diferente a como la imaginé, pero en el fondo, siento que funcionó bien. Dejarlos con una mejor comprensión de cómo abordar estas preguntas, sin la presión de “estar bien o mal” frente a los demás, hizo que se sintieran más seguros y participaran con ganas.", "codes": ["Awareness of essential aspects", "Interpreting", "Modeling"]}, {"id": "10:29", "text": "A pesar de haber partido más tarde por la formación, no hubo mayores inconvenientes, todos participaron con ganas y el ambiente en general fue tranquilo.", "codes": ["Interpreting", "Looking back on the action", "Modeling"]}, {"id": "10:30", "text": "Sentí que estaban conectados con la actividad, que les hacía sentido lo que estaban haciendo, y que se generó una buena disposición al aprendizaje. Me pareció un buen momento para destacar justamente porque no fue algo caótico ni forzado, sino todo lo contrario: una clase sencilla, pero efectiva, en la que pude verlos motivados y comprometidos.", "codes": ["Interpreting", "Looking back on the action", "Modeling"]}, {"id": "10:31", "text": "Lo que sí pensé fue algo como “pucha, de nuevo me faltó tiempo para el cierre”, y eso igual me dio un poco de pena, porque siento que estoy fallando un poco en el tema del tiempo y mi cálculo del mismo para las actividades.", "codes": ["Awareness of essential aspects", "Looking back on the action", "Modeling"]}, {"id": "10:32", "text": "Siento que prioricé bien dentro del tiempo que teníamos, pero también reconozco que necesito seguir mejorando los cierres, o simplemente no intentar abarcar tanto en una sola clase.", "codes": ["Awareness of essential aspects", "Looking back on the action", "Modeling"]}, {"id": "10:33", "text": "Me pasa harto que quiero meter todo y al final termino corriendo al final o dejando cosas fuera, así que es algo que tengo que seguir afinando.", "codes": ["Awareness of essential aspects", "Looking back on the action", "Modeling"]}, {"id": "10:34", "text": "La principal oportunidad o desafío desde el contenido en esta clase fue enfocarme en que comprendieran cómo abordar y resolver preguntas tipo PAES, que es algo que les preocupa y les interesa mucho en este momento.", "codes": ["Awareness of essential aspects", "Looking back on the action", "Modeling"]}, {"id": "10:35", "text": "Al priorizar esta parte, dejé fuera la actividad de cierre, pero logré profundizar más en la retroalimentación de cada pregunta, lo que permitió aclarar dudas y entregar estrategias concretas para enfrentarlas.", "codes": ["Deciding how to respond", "Looking back on the action", "Modeling"]}, {"id": "10:36", "text": "Así que el desafío fue justamente lograr ese equilibrio: profundizar en el contenido sin dejar de lado otras partes importantes de la clase, como el cierre reflexivo.", "codes": ["Awareness of essential aspects", "Deciding how to respond", "Modeling"]}, {"id": "10:37", "text": "Sin embargo, a veces me cuesta ajustar bien los tiempos, sobre todo cuando hay imprevistos, y eso me hace pensar que tengo que seguir afinando mis planificaciones para no intentar hacer demasiado y, en cambio, priorizar lo que más valor tiene para ellos según el contexto.", "codes": ["Awareness of essential aspects", "Deciding how to respond", "Modeling"]}, {"id": "10:38", "text": "Los plickers les permite participar sin vergüenza, ver si acertaron o no, y tener ese pequeño momento de “acerté” o “te lo dije” que les genera entusiasmo. Además, al estar tan cerca de rendir la prueba, sienten que este tipo de ejercicios les sirve realmente, así que se involucran más.", "codes": ["Awareness of essential aspects", "Interpreting", "Modeling"]}, {"id": "10:39", "text": "El hecho de que se sintieran seguros para responder y de que notaran que estábamos usando ese tiempo para aprender estrategias concretas, probablemente ayudó a que la clase fluyera con participación y atención.", "codes": ["Awareness of essential aspects", "Interpreting", "Modeling"]}, {"id": "10:40", "text": "Me dio la sensación de que disfrutaban la dinámica, especialmente cuando aparecían los resultados y comentaban entre ellos con risas, diciendo cosas como “¡sabía que era esa!” o “¡te dije!”.", "codes": ["Interpreting", "Looking back on the action", "Modeling"]}, {"id": "10:41", "text": "Ese tipo de reacciones me mostró que estaban involucrados y atentos. También noté que había interés real por entender las respuestas. Cuando retroalimentaba las preguntas, varios levantaban la mano para preguntar por qué no era otra alternativa, o para decir que habían dudado entre dos opciones. Eso me permitió ver que no estaban respondiendo al azar, sino que había un esfuerzo por razonar.", "codes": ["Interpreting", "Looking back on the action", "Modeling"]}, {"id": "10:42", "text": "sintieron que estaban aprendiendo algo útil y que estaban en un espacio seguro para equivocarse y preguntar. La participación constante y el tono relajado pero atento de la clase fueron evidencias claras de que estaban comprometidos con la actividad. Por otro lado, pude ir notando en algunos estudiantes que al principio se equivocaban, que luego de las explicaciones en las otras podían responder bien.", "codes": ["Interpreting", "Looking back on the action", "Modeling"]}, {"id": "10:43", "text": "Aunque inicialmente tenía planificado hacer una actividad de metacognición al cierre, decidí dejarla fuera al notar que habíamos perdido casi media hora al inicio por la formación y el ingreso tardío de los estudiantes.", "codes": ["Deciding how to respond", "Looking back on the action", "Modeling"]}, {"id": "10:44", "text": "Sentí que, dadas las circunstancias, lo más valioso para ellos era centrarnos en las preguntas tipo PAES y en retroalimentarlas con calma. Esa decisión permitió que la clase se sintiera más enfocada y que el tiempo se aprovechara mejor.", "codes": ["Awareness of essential aspects", "Deciding how to respond", "Modeling"]}, {"id": "10:45", "text": "Quizá otra cosa que pude haber hecho fue hacer menos preguntas al inicio de la clase, donde también utilicé plickers para evaluar sus conocimientos previos (a pesar de que no ahondé tanto en la retroalimentación de ellas en el mismo momento porque lo fuimos viendo a medida que avanzaba la clase y las otras preguntas).", "codes": ["Alternative methods of action", "Deciding how to respond", "Modeling"]}]}, {"key": "P2-B3", "p": "P2", "n": 3, "name": "P2 · Bitácora 3", "topic": "Guía de experimentos", "approach": "Modelización", "ex": [{"id": "10:46", "text": "Mi idea previa era que los estudiantes resolvieran la guía de forma individual, y en la última media hora, dividirlos en tres grupos grandes para que cada grupo explicara uno de los experimentos de la guía al azar.", "codes": ["Action", "Attending", "Modeling"]}, {"id": "10:47", "text": "Sin embargo, mientras avanzaba la clase, los estudiantes comenzaron a pedirme ayuda, y que les diera tiempo para seguir trabajando porque querían terminarla entera.", "codes": ["Action", "Attending", "Modeling"]}, {"id": "10:48", "text": "La verdad se veían motivados, concentrados, y entre preguntas, comentarios, algunas risas y dudas que iban surgiendo, decidí cambiar el plan sobre la marcha y darles el tiempo completo para terminarla mientras yo los acompañaba, resolvía dudas y trataba de guiarlos para que fueran mejorando sus respuestas.", "codes": ["Interpreting", "Modeling", "Trial"]}, {"id": "10:49", "text": "Preferí que la guía quedara lista en ese momento, para que nadie tuviera que llevarse trabajo pendiente, y así poder dedicar la clase siguiente a revisar y retroalimentar todo con calma. Así que tuve que sacrificar la actividad de cierre que tenía planificada.", "codes": ["Deciding how to respond", "Modeling", "Trial"]}, {"id": "10:50", "text": "Él tiene TDAH, así que sé que a veces necesita más apoyo para organizarse. Apenas llegó, me pidió si podía hacer la guía igual, y al final de la clase pidió permiso para quedarse en la sala conmigo y completarla.", "codes": ["Action", "Attending", "Modeling"]}, {"id": "10:51", "text": "Mientras trabajaba, se distraía, conversaba conmigo, se volvía a concentrar… y en un momento me dijo: “Profe, ¿por qué mejor no me interroga oral?” Le dije que sí, que lo intentáramos así.", "codes": ["Action", "Attending", "Modeling"]}, {"id": "10:52", "text": "Él respondía, pero aún se le notaba perdido, así que aproveché de guiarlo, de explicarle los experimentos nuevamente, de ir preguntando desde lo más esencial.", "codes": ["Action", "Interpreting", "Modeling"]}, {"id": "10:53", "text": "Y aunque no logramos terminar, le di otra oportunidad: que completara la guía en su casa y me la trajera al día siguiente, pero que me la entregara completa. Al día siguiente, llegó y me dijo con una sonrisa: “Le cumplí, profe”, y me entregó la guía completa.", "codes": ["Attending", "Modeling", "Trial"]}, {"id": "10:54", "text": "Así que me pareció una buena oportunidad para contar una “primera vez” que me hizo salir del guion, adaptarme, y descubrir otra forma de acompañar el aprendizaje.", "codes": ["Awareness of essential aspects", "Looking back on the action", "Modeling"]}, {"id": "10:55", "text": "Fue una experiencia que me marcó y me hizo reflexionar mucho, sobre todo en mi preparación previa y el hecho de formular preguntas y de guiar de forma individual a un estudiante, analizando previamente sus capacidades, su potencial, y lo que me es esencial que me conteste.", "codes": ["Awareness of essential aspects", "Looking back on the action", "Modeling"]}, {"id": "10:56", "text": "Pudo trabajar a su ritmo, con una guía más cercana de mi parte, y aunque necesitaba bastante acompañamiento, también mostró disposición, ganas, y un compromiso que me sorprendió.", "codes": ["Interpreting", "Looking back on the action", "Modeling"]}, {"id": "10:57", "text": "Así que me motivó mucho pensar que quizá esa cercanía que habíamos construido antes, sumada a su propio deseo de hacerlo bien, fueron lo que lo llevaron a entregarme la guía al día siguiente, completa, mirándome y diciéndome: “Le cumplí, profe”. Esa frase me quedó dando vueltas. Porque no era solo una entrega: era una especie de promesa cumplida, un gesto de confianza.", "codes": ["Awareness of essential aspects", "Interpreting", "Modeling"]}, {"id": "10:58", "text": "La oportunidad que se abre a partir de esta modificación tiene que ver directamente con cómo flexibilizar la evaluación y el acompañamiento del aprendizaje, especialmente cuando se trata de estudiantes que requieren apoyos diferenciados, como en el caso de este alumno con TDAH.", "codes": ["Awareness of essential aspects", "Looking back on the action", "Modeling"]}, {"id": "10:59", "text": "Aunque la guía estaba pensada para resolverse en parte durante la clase y el resto mediante una dinámica grupal expositiva, la situación demandó una reestructuración del cierre y una adaptación del seguimiento individual de los estudiantes, lo cual me permitió priorizar el contenido central que era la comprensión de los experimentos y su análisis.", "codes": ["Deciding how to respond", "Looking back on the action", "Modeling"]}, {"id": "10:60", "text": "or lo tanto, desde el contenido, el desafío fue mantener el foco en los elementos clave de la guía —el diseño experimental, la identificación de variables, el propósito de cada paso metodológico— sin perder profundidad conceptual, pero adecuándome a un formato más conversado y personalizado.", "codes": ["Deciding how to respond", "Looking back on the action", "Modeling"]}, {"id": "10:61", "text": "Siento que esto no solo permitió que los estudiantes (y posteriormente el estudiante con TDAH) accedieran al contenido, sino que también me mostró que hay valor en explorar formas de evaluación menos estructuradas, que faciliten una real comprensión del tema sin que la forma se vuelva un obstáculo.", "codes": ["Deciding how to respond", "Looking back on the action", "Modeling"]}, {"id": "10:62", "text": "Además, esta experiencia me empujó a pensar en cómo diseñar futuras actividades con márgenes más amplios de tiempo y estrategias de apoyo más claras (ya que siempre me quedo corta de tiempo), de modo que los estudiantes puedan profundizar en los aprendizajes tranquilamente durante la clase sin sentirse sobrepasados.", "codes": ["Awareness of essential aspects", "Looking back on the action", "Modeling"]}, {"id": "10:63", "text": "Por un lado, el diseño de la clase —pensado para dejar una parte de esta para que los estudiantes me explicaran por su cuenta los experimentos— resultó ser más ambicioso de lo que el tiempo real de la jornada permitía; o más que el tiempo real, el tiempo que se tomaron los estudiantes para responder.", "codes": ["Awareness of essential aspects", "Looking back on the action", "Modeling"]}, {"id": "10:64", "text": "Sin embargo, al ver el nivel de concentración, las preguntas que surgían y las ganas de seguir avanzando por parte del curso, decidí adaptar el plan y priorizar el trabajo completo de la guía.", "codes": ["Interpreting", "Looking back on the action", "Modeling"]}, {"id": "10:65", "text": "Siento que desde la perspectiva de ellos, y por comentarios que me hicieron, lo vieron como un \"nos salvamos\" de la exposición, y también cierto relajo por poder entregar la guía y no tener tareas extra en la casa.", "codes": ["Interpreting", "Looking back on the action", "Modeling"]}, {"id": "10:66", "text": "Eso sí, algunos sí me pidieron tiempo confesando que no habían alcanzado a terminar, pero esta vez fui tajante y les dije que era injusto con sus compañeros que lo entregaron y trabajaron toda la hora, así que me lo tenían que entregar; desde ahí, siento que comprendieron o me vieron de otra forma, y no tanto como una \"profe permisiva\".", "codes": ["Interpreting", "Looking back on the action", "Modeling"]}, {"id": "10:67", "text": "Él mismo fue quien propuso ser evaluado oralmente, lo que me habla de una intención genuina por cumplir, pero también de conocer sus propias dificultades y buscar una forma que le funcionara mejor.", "codes": ["Interpreting", "Looking back on the action", "Modeling"]}, {"id": "10:68", "text": "Quizás sentía que no rendiría igual en formato escrito (porque me ha dicho que no le gusta escribir) o que no lograría concentrarse como el resto, y al ofrecerme una alternativa, también buscó proteger su propia autoestima y el sentido de competencia al cumplir con la tarea.", "codes": ["Interpreting", "Looking back on the action", "Modeling"]}, {"id": "10:69", "text": "El que se quedara a terminar la guía conmigo y luego volviera a entregarla completa al día siguiente, me habla de una disposición que fue movilizada tanto por sus propias ganas como por sentirse contenido en el proceso.", "codes": ["Awareness of essential aspects", "Interpreting", "Modeling"]}, {"id": "10:70", "text": "En particular, por el estudiante con quien ocurrió este episodio, ya que intuyo que se sintió escuchado y valorado, ya que su propuesta de rendir oralmente fue acogida sin juicio y con disposición de mi parte.", "codes": ["Interpreting", "Looking back on the action", "Modeling"]}, {"id": "10:71", "text": "En cuanto al resto del curso, sí noté que durante la clase hubo un ambiente de concentración general y disposición al trabajo. Me pedían apoyo, contrastaban respuestas, y no manifestaron incomodidad por haber usado toda la hora en la guía o que \"estaba muy larga\".", "codes": ["Interpreting", "Looking back on the action", "Modeling"]}, {"id": "10:72", "text": "La evidencia más concreta es que, pese a no ser una actividad evaluada con nota, la gran mayoría de los estudiantes la completó en el tiempo propuesto, y lo hicieron con un nivel de dedicación que fue evidente en sus respuestas.", "codes": ["Interpreting", "Looking back on the action", "Modeling"]}, {"id": "10:73", "text": "El hecho de haber flexibilizado la planificación inicial —permitiendo que los estudiantes terminaran la guía completa durante la clase, y posponiendo la actividad de cierre— generó un ambiente más tranquilo, sin apuros ni interrupciones en el proceso de aprendizaje para ellos, más bien pude acompañarlos más de cerca, retroalimentar en el momento y ajustar explicaciones según sus dudas, lo que siento que potenció su comprensión del contenido.", "codes": ["Interpreting", "Modeling", "Trial"]}, {"id": "10:74", "text": "Si bien fue algo nuevo para mí, decidí priorizar su necesidad puntual por sobre seguir un formato rígido, y guiarlo paso a paso, concentrarme en lo esencial y permitirle expresarse verbalmente.", "codes": ["Awareness of essential aspects", "Interpreting", "Modeling"]}, {"id": "10:75", "text": "Una alternativa que podría haber considerado habría sido mantener la estructura original de la clase, dividiendo el tiempo entre el trabajo de guía individual y la actividad de cierre grupal en la última media hora, como estaba planificado. De haberlo hecho, habría podido observar cómo los estudiantes comprendían los experimentos a través de su exposición oral, fomentando la argumentación y la comunicación científica. Sin embargo, siento que esa opción habría limitado la profundidad y el nivel de concentración con el que estaban trabajando. Posiblemente algunos no habrían alcanzado a completar la guía ni a madurar suficientemente las ideas como para compartirlas con claridad.", "codes": ["Alternative methods of action", "Interpreting", "Modeling"]}, {"id": "10:76", "text": "Otra alternativa más equilibrada habría sido implementar un sistema de avance por estaciones o tiempos escalonados, que permitiera a quienes terminaban antes, pasar al cierre expositivo mientras otros continuaban trabajando, esto habría respetado los ritmos individuales y mantenido el enfoque comunicativo de la planificación original (pero la verdad no estoy muy convencida de ello).", "codes": ["Alternative methods of action", "Interpreting", "Modeling"]}]}, {"key": "P3-B1", "p": "P3", "n": 1, "name": "P3 · Bitácora 1", "topic": "Tabla periódica", "approach": "Modelización", "ex": [{"id": "1:1", "text": "El material era muy teórico, sin actividades que promovieran la participación. En ese momento no lo había considerado, pero fue evidente que afectó el desarrollo de la clase.", "codes": ["Action", "Attending", "Modeling"]}, {"id": "1:2", "text": "A pesar de ello, traté de seguir adelante. Pasé por las diapositivas: una hablaba de metales, otra de no metales, y otra de metaloides.", "codes": ["Action", "Deciding how to respond", "Modeling"]}, {"id": "1:3", "text": "Mientras explicaba, notaba que el curso estaba muy conversador e inquieto, difícil de mantener enfocado.", "codes": ["Attending", "Looking back on the action", "Modeling"]}, {"id": "1:4", "text": "Fue en la diapositiva de los no metales donde algo no me hizo sentido. Se incluían los gases nobles dentro de esta categoría, y eso me generó una fuerte duda. Los gases nobles no son reactivos, tienen propiedades muy distintas, y no se comportan como los no metales. Entré en un pequeño estado de pánico. No podía continuar enseñando algo con lo que no estaba de acuerdo.", "codes": ["Awareness of essential aspects", "Deciding how to respond", "Modeling"]}, {"id": "1:5", "text": "Apagué el proyector y me dirigí directamente a la pizarra. Dibujé una tabla periódica esquemática y comencé a clasificar cada grupo: metales alcalinos, alcalinotérreos, metales de transición, no metales, metaloides y gases nobles. Me apoyé con mi teléfono para revisar rápidamente las principales características de cada familia y las fui anotando, explicándolas con ejemplos.", "codes": ["Deciding how to respond", "Modeling", "Trial"]}, {"id": "1:6", "text": "Hablé de la alta reactividad de los metales alcalinos, del cuidado necesario para almacenarlos, de la estabilidad de los gases nobles. Me enfoqué en destacar lo más relevante y diferenciador de cada grupo.", "codes": ["Attending", "Looking back on the action", "Modeling"]}, {"id": "1:7", "text": "Aunque sentí que eso dio un nuevo sentido a la clase, el ambiente seguía siendo muy bullicioso.", "codes": ["Interpreting", "Looking back on the action", "Modeling"]}, {"id": "1:8", "text": "Al finalizar, entendí por qué costó tanto mantener la atención: no había ninguna actividad planificada. Todo era teoría. Me di cuenta de que al centrarme en el contenido, pasé por alto la importancia de incorporar dinámicas que involucraran a los estudiantes.", "codes": ["Awareness of essential aspects", "Interpreting", "Modeling"]}, {"id": "1:9", "text": "Porque fue algo que me marcó un antes y un después en mi planificación de clases, donde me enfoqué demasiado en la teoría y no propuse suficientes actividades prácticas. Me di cuenta que esto perjudicó el avance de la clase.", "codes": ["Awareness of essential aspects", "Interpreting", "Modeling"]}, {"id": "1:10", "text": "Además, hubo un momento de duda sobre el contenido, lo que me obligó a improvisar y tomar decisiones en el momento, con algo que me hizo “ruido” de la materia que estaba enseñando.", "codes": ["Awareness of essential aspects", "Deciding how to respond", "Modeling"]}, {"id": "1:11", "text": "Mal, me sentí mal e insegura de lo que estaba haciendo, y posterior a la decisión, cuando encontré un error en el material, no sabía qué hacer, lo que me puso demasiado nerviosa.", "codes": ["Awareness of essential aspects", "Deciding how to respond", "Modeling"]}, {"id": "1:12", "text": "Ahora que lo relato, me siento mejor porque sé que pude reaccionar, que si bien no era lo correcto, porque debería haber revisado muy bien toda la clase antes, pude tomar la decisión de hacer un cambio en base a mis conocimientos, y continuar con la clase y los contenidos.", "codes": ["Awareness of essential aspects", "Deciding how to respond", "Modeling"]}, {"id": "1:13", "text": "La oportunidad que tomo de este evento, es que para cada clase debo prepararme mucho mejor, estudiar y verificar todo lo que quiera transmitir.", "codes": ["Awareness of essential aspects", "Deciding how to respond", "Modeling"]}, {"id": "1:14", "text": "Según mi punto de vista, el no haber creado el material, porque no era mi función dentro de esa planificación. Además, el material teórico sin actividades no logró captar la atención del curso.", "codes": ["Awareness of essential aspects", "Interpreting", "Modeling"]}, {"id": "1:15", "text": "Además, el error en el PPT, me dejó un poco en “shock”, porque era una contradicción conceptual con mi pensamiento. Desde el punto de vista de mis estudiantes, era demasiada teoría, por ende se aburrieron fácil y muy rápido.", "codes": ["Awareness of essential aspects", "Interpreting", "Modeling"]}, {"id": "1:16", "text": "No lo sé, la verdad es que todos quedaron sin entender, al momento de apagar el data, todos quedaron en silencio, y expectantes, algunos se distrajeron y otros hablaron, pero varios prestaron atención en la clase.", "codes": ["Interpreting", "Looking back on the action", "Modeling"]}, {"id": "1:17", "text": "Creo que tomé una buena decisión, considerando el contenido que necesitaba enseñar. Sin embargo, no logré mejorar el ambiente del todo, porque no hubo actividades que los involucraran activamente en la clase.", "codes": ["Interpreting", "Looking back on the action", "Modeling"]}, {"id": "1:18", "text": "Podría haber planeado una actividad sencilla como clasificar tarjetas con cosas o hacer un esquema en la pizarra. También podría haber hecho preguntas para que las personas hablarán en parejas o grupos pequeños. Estas Las acciones habrían fomentado una mayor participación y ayudado más a los estudiantes a comprender las ideas.", "codes": ["Alternative methods of action", "Interpreting", "Modeling"]}]}, {"key": "P3-B2", "p": "P3", "n": 2, "name": "P3 · Bitácora 2", "topic": "Cambios físicos y químicos", "approach": "Modelización", "ex": [{"id": "1:19", "text": "Llegué con entusiasmo, puesto que tenía preparada una clase con actividades, diferente a la del curso anterior, donde había demasiado contenido teórico. Quería que la experiencia fuera distinta: cercana, participativa y concreta. Preparé un PPT con distintas situaciones cotidianas que incluían cambios de la materia: hervir agua, oxidación de un clavo, fermentación del pan, derretimiento del hielo y combustión de un fósforo.", "codes": ["Action", "Attending", "Modeling"]}, {"id": "1:20", "text": "Inicié la clase repasando brevemente qué es un cambio físico y qué es un cambio químico. Luego formé grupos y entregué la guía de trabajo. Al principio hubo desorden, pero pronto comenzaron a desarrollarla. Me paseé entre los grupos y los animé a que pensaran y fueran respondiendo, luego hice entrega del ticket de salida, donde pedía una reacción química de la vida cotidiana, alguno ejemplos fueron: cocinar, oxidación de un clavo, entre otros ejemplos, pronto comenzaron a aparecer ciertas preguntas como : “¿Qué pasa con el pan?”, “¿El hielo es un cambio químico?”, “¿Y una vela, qué es?”", "codes": ["Action", "Attending", "Modeling"]}, {"id": "1:21", "text": "Y fue justo ahí donde me detuve. Una estudiante preguntó: “¿La vela es un cambio físico o químico?” Me congelé un segundo.", "codes": ["Action", "Interpreting", "Modeling"]}, {"id": "1:22", "text": "Me di cuenta de que no me había preparado para esa pregunta, conocía la respuesta, más o menos, pero no lo suficiente para explicarlo con claridad en ese momento.", "codes": ["Attending", "Awareness of essential aspects", "Modeling"]}, {"id": "1:23", "text": "Dudé, mi cara lo expresó claramente y me pregunté: ¿El derretimiento era físico, pero la combustión era química? ¿Podía explicar ambas cosas con precisión, sin confundirlos?", "codes": ["Interpreting", "Looking back on the action", "Modeling"]}, {"id": "1:24", "text": "Decidí ser honesta. Les dije que esa pregunta era muy buena y que merecía una explicación completa, que no quería improvisar ni entregar información equivocada. Le propuse que la dejáramos como punto de partida para la clase siguiente, donde veríamos este caso. Para reforzar esto, les pedí que trajeran ejemplos o preguntas similares a la del caso de la vela.", "codes": ["Deciding how to respond", "Modeling", "Trial"]}, {"id": "1:25", "text": "Este episodio fue un punto de inflexión en mi clase y mi práctica.  Me hicieron una pregunta que no estaba preparada para responder, lo que me obligó a detenerme y reconocer que no lo tenía claro.", "codes": ["Attending", "Awareness of essential aspects", "Modeling"]}, {"id": "1:26", "text": "Este momento fue muy importante, porque me mostró la importancia de estar preparada para responder preguntas, dar ejemplos y hablar sobre las experiencias cotidianas.", "codes": ["Attending", "Awareness of essential aspects", "Modeling"]}, {"id": "1:27", "text": "En ese momento me sentí incómoda y un poco ofuscada. No por  la pregunta en sí, sino porque no me sentía segura respondiéndola o explicándola de forma clara. Me preocupaba preocupaba perder la credibilidad ante los estudiantes o darles una explicación incorrecta.", "codes": ["Awareness of essential aspects", "Deciding how to respond", "Modeling"]}, {"id": "1:28", "text": "El principal desafío para mí, fue explicar con precisión la diferencia entre los cambios físicos y químicos, específicamente cuando ambos ocurren al mismo tiempo, como cuando se quema una vela.", "codes": ["Attending", "Awareness of essential aspects", "Modeling"]}, {"id": "1:29", "text": "La oportunidad fue que aparecieron nuevos ejemplos y se pudo ampliar el contenido para incluir otros ejemplos, y trabajar con los estudiantes para lograr una mayor comprensión del contenido. Este cambio también me hizo ​querer fortalecer mi preparación en base al contexto y buscar formas de prepararme para preguntas más difíciles que pueden surgir en el aula.​", "codes": ["Awareness of essential aspects", "Deciding how to respond", "Modeling"]}, {"id": "1:30", "text": "Desde mi punto de vista, la situación fue causada por una planificación que, aunque estaba bien estructurada en actividades, no tuvo en cuenta ejemplos más difíciles o preguntas abiertas que pudieran surgir. No pensar que los estudiantes podrían pensar en otros ejemplos por sí solos.", "codes": ["Awareness of essential aspects", "Interpreting", "Modeling"]}, {"id": "1:31", "text": "Desde el punto de vista de los estudiantes, creo que la guía y el trabajo en grupo los motivó, lo que les hizo pensar más allá de los ejemplos que yo les entregué. La pregunta sobre la vela surgió de sus propias vivencias, y esto demuestra también que causó un interés y motivación para ellos.", "codes": ["Awareness of essential aspects", "Interpreting", "Modeling"]}, {"id": "1:32", "text": "Creo que los estudiantes vieron mi reacción como una señal de honestidad. El hecho de admitir que no tenía una respuesta inmediata y sugerir que lo viéramos en la siguiente clase despertó interés. Lo noté porque no hubo mala reacción por parte de la alumna que lo preguntó, ni por los compañeros que estaban cerca, sino más bien un entusiasmo por la siguiente clase. Además, algunos empezaron a dar ejemplos similares, lo que demuestra que les interesó la propuesta que les dí.", "codes": ["Attending", "Awareness of essential aspects", "Modeling"]}, {"id": "1:33", "text": "Mi elección de no improvisar y esperar para responder, considero que tuvo un buen recibimiento por parte de los estudiantes, además influyó positivamente en el estado de ánimo de la clase.", "codes": ["Interpreting", "Looking back on the action", "Modeling"]}, {"id": "1:34", "text": "Evité dar una respuesta incorrecta, acepté la pregunta de la estudiante y utilicé la situación para darle a la siguiente clase un punto de partida. También considero que se dio la oportunidad para demostrar que no todos sabemos todo siempre, y que eso no nos hace mejores ni peores.", "codes": ["Awareness of essential aspects", "Interpreting", "Modeling"]}]}, {"key": "P3-B3", "p": "P3", "n": 3, "name": "P3 · Bitácora 3", "topic": "Vinagre y bicarbonato", "approach": "Indagación", "ex": [{"id": "1:35", "text": "Planteé una actividad experimental para esta clase: trabajamos con vinagre, bicarbonato de sodio, una botella y un globo. El objetivo era que los estudiantes aprendieran habilidades científicas, e identificarán los cambios que ocurren en una reacción química, trabajamos con una guía POE (Predecir – Observar – Explicar).", "codes": ["Action", "Attending", "Inquiry"]}, {"id": "1:36", "text": "Organicé el curso en grupos de cuatro estudiantes. Cada grupo recibió una botella con vinagre, un globo con bicarbonato y una guía impresa con las tres fases del modelo POE. En la fase de predicción, los alumnos, tuvieron que responder la pregunta: ¿Qué creen que pasará cuando mezclamos el vinagre y el bicarbonato de sodio?", "codes": ["Action", "Attending", "Inquiry"]}, {"id": "1:37", "text": "Las respuestas fueron sencillas, pero mostraron resultados: \"Va a hacer burbujas \", \"El globo se va a inflar\", \"Va a explotar\", les di tiempo para escribir las respuestas y luego pasamos al experimento. Durante la fase de observación, los estudiantes colocaron el globo sobre la botella, echaron el bicarbonato en el vinagre y observaron lo que sucedía.", "codes": ["Action", "Attending", "Inquiry"]}, {"id": "1:38", "text": "El líquido empezó a burbujear y se podía ver que el globo se estaba inflando, algunos me comentaron cosas como: \"Profe, se está haciendo más grande solo\" , \"Parece magia\", \"Está saliendo un gas\". Y en la guía que tenían que responder escribieron cosas como \"Salieron burbujas\", \"El globo se llenó\", \" Huele mal\".", "codes": ["Action", "Attending", "Inquiry"]}, {"id": "1:39", "text": "En la parte de explicación, cada grupo tuvo que decir qué creían que había pasado y por qué. La mayoría escribió cosas como: \" se mezclaron\", \"salió gas\", \"Se formó algo nuevo\", \"Por eso se infló el globo\" y \"Fue una reacción porque cambió”.", "codes": ["Action", "Attending", "Inquiry"]}, {"id": "1:40", "text": "Aunque las respuestas fueron sencillas, demostraron que entendieron que algo había cambiado y que se había formado un gas, lo que es una evidencia de una reacción química.", "codes": ["Action", "Inquiry", "Interpreting"]}, {"id": "1:41", "text": "Al final entre todos compartimos respuestas y llegamos a una conclusión: todos acordamos que cuando mezclamos vinagre y bicarbonato, ocurre una reacción química porque se forma un gas (dióxido de carbono) que antes no estaba.", "codes": ["Action", "Inquiry", "Interpreting"]}, {"id": "1:42", "text": "Elegí este episodio porque fue una clase donde pude combinar las actividades experimentales con la participación de los estudiantes, lo que me permitió dar cuenta que los estudiantes estaban aprendiendo. A pesar de que fuera un experimento sencillo, tuvo un gran efecto: me ayudó a enseñar las reacciones químicas y me permitió relacionar el contenido con la vida cotidiana.", "codes": ["Action", "Inquiry", "Interpreting"]}, {"id": "1:43", "text": "De todas maneras estaba feliz de ver sus reacciones de sorpresa, la alegría que tenían y sus reacciones. Ahora que lo pienso estoy contenta y orgullosa del espacio que pude generar para el aprendizaje.", "codes": ["Inquiry", "Interpreting", "Looking back on the action"]}, {"id": "1:44", "text": "El principal desafío fue hacer que los estudiantes entendieran qué es una reacción química, sin tener una definición previa, sino que lograrlo a través de una experiencia concreta. La oportunidad fue que pudieron ver pruebas de un cambio químico, como la producción de gas, a través de un experimento sencillo.", "codes": ["Awareness of essential aspects", "Inquiry", "Interpreting"]}, {"id": "1:45", "text": "Desde mi punto de vista, la decisión de incluir un experimento real y dejar que cada grupo lo hiciera por sí mismo fue lo que provocó la situación. Eso los convirtió a ellos en protagonistas del aprendizaje.", "codes": ["Awareness of essential aspects", "Inquiry", "Looking back on the action"]}, {"id": "1:46", "text": "El momento donde ellos pudieron ver el globo inflarse sin soplar fue muy importante para los estudiantes, porque sacaban sus propias conclusiones de por qué se estaba inflando, esto generó curiosidad y por otra parte el trabajo en grupo también les ayudó a sentirse más cómodos para participar y realizar la actividad.", "codes": ["Inquiry", "Interpreting", "Looking back on the action"]}, {"id": "1:47", "text": "La forma en que se veían sorprendidos y las cosas que se decían entre ellos y a mí , como \"Profe, salieron burbujas\" \"Hubo mucho gas\" \"Se infló solo\". También lo vi en sus notas en la guía, donde escribieron ideas simples pero correctas.", "codes": ["Inquiry", "Interpreting", "Looking back on the action"]}, {"id": "1:48", "text": "Aunque no utilizaron términos científicos, pudieron determinar que se había formado algo nuevo, lo que significaba que había ocurrido una reacción química.", "codes": ["Inquiry", "Interpreting", "Looking back on the action"]}, {"id": "1:49", "text": "Además, el uso de la guía POE fue clave para organizar el pensamiento de los estudiantes y ayudarlos a ir más allá de solo mirar: tuvieron que predecir, observar con intención y explicar con sus palabras, esto ayudó a llevarlos a niveles más altos de desarrollo de habilidades.", "codes": ["Awareness of essential aspects", "Inquiry", "Interpreting"]}, {"id": "1:50", "text": "Como estábamos trabajando con la guía POE, les pedí responder la parte de predicción, una vez completada esta tarea, vimos las respuestas en conjunto y di paso a la parte dos, de observación, donde tenían que realizar el experimento como tal y tomar los tiempos. Cuando íbamos terminando esta parte, me di cuenta que se me había pasado la hora", "codes": ["Action", "Attending", "Inquiry"]}, {"id": "1:51", "text": "Aunque había planeado hacer el segundo experimento también, no hubo tiempo, entre la entrega de materiales, el desarrollo del experimento y las pausas para resolver dudas, no tuve tiempo de dar paso al siguiente experimento y tuve que posponer la actividad para la siguiente clase., y dar un cierre improvisado a lo visto en clases.", "codes": ["Action", "Deciding how to respond", "Inquiry"]}, {"id": "1:52", "text": "Elegí esta situación porque, aunque la clase fue buena en términos de participación y aprendizaje, no pude terminar toda la planificación, lo que me hizo pensar en los tiempos reales dentro del aula, este poco control de tiempo de clase hizo darme cuenta de que incluso una clase bien planificada puede verse alterada por un mal manejo o control de los tiempos.", "codes": ["Attending", "Awareness of essential aspects", "Inquiry"]}, {"id": "1:53", "text": "Pero ahora que lo pienso, me siento más tranquila, puesto que pude realizar una modificación en mi clase siguiente para poder terminar con la fase dos, de experimentación y dar cierre a la guía con la parte tres.", "codes": ["Inquiry", "Looking back on the action", "Trial"]}, {"id": "1:54", "text": "En ese momento me sentí enojada y un poco decepcionada, puesto que había planeado la clase y la había practicado previamente, para no fallar, y aún así me faltó tiempo.", "codes": ["Attending", "Inquiry", "Looking back on the action"]}, {"id": "1:55", "text": "El desafío fue abordar todos los factores que afectan la velocidad de una reacción química en una sola clase, siendo que tenía preparada una clase experimental. Solo tenía esa hora para trabajar \"temperatura\" y \"superficie de contacto\", y no consideré que a veces los estudiantes tardan más o que surgen preguntas y todo eso va afectando el manejo de tiempo en la clase.", "codes": ["Attending", "Awareness of essential aspects", "Inquiry"]}, {"id": "1:56", "text": "la oportunidad fue que los estudiantes comprendieron bien cómo la temperatura afecta la velocidad de una reacción, esto me permitió modificar mi planificación para la siguiente clase y que se centrara en los otros factores que afectan la velocidad de una reacción química.", "codes": ["Deciding how to respond", "Inquiry", "Trial"]}, {"id": "1:57", "text": "Desde mi punto de vista, lo que provocó esta situación fue haber calculado mal el tiempo que se necesitaba para hacer actividades experimentales.", "codes": ["Awareness of essential aspects", "Inquiry", "Interpreting"]}, {"id": "1:58", "text": "Los vi interesados ​​durante el experimento, hicieron preguntas, se rieron y discutieron entre ellos. La guía POE me evidenció que comprendieron que el agua caliente acelera la reacción.", "codes": ["Inquiry", "Interpreting", "Looking back on the action"]}, {"id": "1:59", "text": "Mi decisión de no realizar la segunda parte de la guía apresurada fue muy importante para el desarrollo del aprendizaje. Podría haber intentado apurar a los estudiantes, pero eso habría significado un menor aprendizaje y que los estudiantes se involucraran mucho menos, no habrían tenido tiempo para pensar ni responder adecuadamente, respeté el ritmo del curso y me aseguré de que entendieran y comprendieran bien lo que estaba pasando.", "codes": ["Awareness of essential aspects", "Inquiry", "Interpreting"]}]}];
+const CTX = {
+  "P1-B1":"Clase sobre las estructuras de las plantas, con enfoque indagatorio. Al levantar ideas previas, P1 pidió dibujar una planta en la pizarra esperando flores y sin raíces, como había ocurrido en otro curso del mismo nivel. Los dibujos no tuvieron flores y la mitad incluyó raíces, así que cambió el enfoque de la actividad en pleno desarrollo.",
+  "P1-B2":"Clase sobre la sensación térmica y su diferencia con la temperatura. Un estudiante no lograba entender la diferencia pese a varios intentos de explicación con ejemplos y analogías. Un compañero se ofreció a explicarlo en lenguaje cotidiano y, aunque su explicación no fue técnicamente precisa, el estudiante comprendió.",
+  "P1-B3":"Clase sobre la ley de Ohm, con ejercicios ya resueltos para comparar. Un estudiante dio un dato de la fórmula y P1 decidió escribirla mal a propósito, sin corregirla. El curso siguió con la fórmula errónea y atribuyó la diferencia a la calculadora, hasta que se volvió a mostrar la diapositiva original.",
+  "P2-B1":"Plenario en que el curso debía ordenar entre todos un texto científico desordenado. P2 reveló la secuencia correcta frente a un curso participativo y entusiasmado por el desafío. Eligió el episodio porque el curso responde bien cuando hay una meta por descifrar.",
+  "P2-B2":"Clase en que P2 reajustó sobre la marcha. Dejó fuera el cierre metacognitivo para priorizar preguntas con Plickers, una actividad que el curso disfruta y en que participan todos. La retroalimentación de cada pregunta consumió más tiempo del planificado.",
+  "P2-B3":"Guía de trabajo con experimentos, pensada para resolverse de forma individual y cerrar con exposiciones grupales. Los estudiantes pidieron más tiempo para terminarla, así que P2 cambió el plan, les dio la clase completa y sacrificó la actividad de cierre.",
+  "P3-B1":"Clase sobre la clasificación de los elementos en la tabla periódica, con una presentación que P3 no había elaborado y sin actividades de participación. En la diapositiva de no metales aparecían los gases nobles, lo que le generó una duda conceptual. Apagó el proyector y siguió en la pizarra con una tabla periódica esquemática, frente a un curso conversador e inquieto.",
+  "P3-B2":"Clase sobre cambios físicos y químicos, con situaciones cotidianas, trabajo en grupos, guía y ticket de salida. Una estudiante preguntó si la vela era un cambio físico o químico, y P3 se dio cuenta de que no se había preparado para esa pregunta.",
+  "P3-B3":"Actividad experimental con vinagre, bicarbonato, una botella y un globo, con una guía POE (predecir, observar, explicar) en grupos de cuatro. Los estudiantes predijeron, observaron cómo se inflaba el globo y explicaron qué había pasado."
+};
+const CASES = {P1:"Biología de plantas", P2:"Ciencias naturales", P3:"Química"};
+const ROWS = [
+  {n:1, t:"Acción", d:"La acción de enseñar en sí misma, la ejecución de la clase o del episodio."},
+  {n:2, t:"Mirar hacia atrás", d:"Reflexión retrospectiva sobre lo que ocurrió durante la acción."},
+  {n:3, t:"Toma de conciencia", d:"Advertir los aspectos esenciales de lo vivido y lo que lo hizo significativo."},
+  {n:4, t:"Métodos alternativos", d:"Generar otras formas de enseñar para situaciones similares."},
+  {n:5, t:"Ensayo", d:"Poner a prueba nuevas formas de actuar en la práctica."}
+];
+const COLS = [
+  {n:1, t:"Atender", d:"Notar los eventos significativos que ocurren en el aula."},
+  {n:2, t:"Interpretar", d:"Dar sentido a lo notado, apoyándose en conocimiento teórico y práctico."},
+  {n:3, t:"Decidir", d:"Decidir cómo responder a lo que se notó e interpretó."}
+];
+const APPROACHES = [{k:"Modeling",t:"Modelización"},{k:"Inquiry",t:"Indagación"},{k:"NoS",t:"Naturaleza de las ciencias"},{k:"Literacy",t:"Cuestiones sociocientíficas"}];
+const APK = {"Modelización":"Modeling","Cuestiones sociocientíficas":"Literacy","Naturaleza de las ciencias":"NoS","Indagación":"Inquiry"};
+const AL = {"Action":1,"Looking back on the action":2,"Awareness of essential aspects":3,"Alternative methods of action":4,"Trial":5};
+const NO = {"Attending":1,"Interpreting":2,"Deciding how to respond":3};
+const ES = {"Action":"Acción","Looking back on the action":"Mirar atrás","Awareness of essential aspects":"Conciencia","Alternative methods of action":"Alternativas","Trial":"Ensayo","Attending":"Atender","Interpreting":"Interpretar","Deciding how to respond":"Decidir","Modeling":"Modelización","Literacy":"Cuestiones sociocientíficas","Inquiry":"Indagación","NoS":"NdC"};
+const INK = "#1F4A3B", TINT = "#EEF4F0";
+const NS = "http://www.w3.org/2000/svg";
+const MX = 250, MY = 60, CW = 165, RH = 80;
+const svg = document.getElementById("mxSvg"), panel = document.getElementById("mxPanel"), tabsEl = document.getElementById("mxTabs");
+const bar = document.getElementById("mxBar"), stepinfo = document.getElementById("mxStep");
+const $ = id => document.getElementById(id);
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let L = null, edgesEl = [], nodesEl = {}, revealed = 0, timer = null, playing = false;
+
+function el(name, attrs, parent){ const e = document.createElementNS(NS, name); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+const cx = c => MX + (c - .5) * CW, cy = r => MY + (r - .5) * RH;
+const radius = n => 15 + 7.5 * Math.sqrt(n - 1);
+const esc = s => s.replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+
+function analyse(lb){
+  const cells = {}, seq = [];
+  lb.ex.forEach((x, i) => {
+    const a = x.codes.map(c => AL[c]).find(Boolean), n = x.codes.map(c => NO[c]).find(Boolean);
+    x.idx = i + 1; x.al = a; x.no = n; if (!a || !n) return;
+    const k = a + "-" + n;
+    if (!cells[k]) cells[k] = {al:a, no:n, ex:[], order:0};
+    cells[k].ex.push(x);
+    const last = seq[seq.length - 1];
+    if (last && last.key === k) last.ex.push(x); else seq.push({key:k, al:a, no:n, ex:[x]});
+  });
+  // steps: pasos (1..N) en que la trayectoria pasa por la celda; el primero rotula el nodo
+  Object.values(cells).forEach(c => { c.steps = []; });
+  seq.forEach((s, i) => cells[s.key].steps.push(i + 1));
+  let o = 0; seq.forEach(s => { if (!cells[s.key].order) cells[s.key].order = ++o; });
+  return {cells, seq, skipped: lb.ex.filter(x => !x.al || !x.no).length};
+}
+
+function drawFrame(){
+  svg.innerHTML = "";
+  const defs = el("defs", {}, svg);
+  const m = el("marker", {id:"mxAh", viewBox:"0 0 10 10", refX:"8", refY:"5", markerWidth:"6", markerHeight:"6", orient:"auto-start-reverse"}, defs);
+  el("path", {d:"M0 0 L10 5 L0 10 z", fill:INK}, m);
+  el("text", {x:MX + 1.5*CW, y:16, "text-anchor":"middle", "font-size":13, "font-weight":800, "letter-spacing":2, fill:INK, "font-family":"Manrope"}, svg).textContent = "ETAPAS DEL NOTICING →";
+  COLS.forEach(c => { el("text", {x:cx(c.n), y:46, "text-anchor":"middle", "font-size":22, "font-weight":900, fill:INK, "font-family":"Bodoni Moda"}, svg).textContent = c.t; });
+  const AX = MX + 3*CW + 36;
+  el("text", {x:AX - 6, y:46, "font-size":20, "font-weight":900, fill:INK, "font-family":"Bodoni Moda"}, svg).textContent = "Enfoque didáctico";
+  APPROACHES.forEach((a, i) => {
+    const y = MY + (i + .5) * (5*RH/4), on = L && APK[L.approach] === a.k;
+    el("rect", {x:AX - 9, y:y - 9, width:18, height:18, fill:on ? INK : "#fff", stroke:INK, "stroke-width":3}, svg);
+    const tx = el("text", {x:AX + 18, y:y + 5, "font-size":15, "font-weight":on ? 800 : 500, fill:INK, opacity:on ? 1 : .6, "font-family":"Manrope"}, svg);
+    const w = a.t.split(" ");
+    if (a.t.length > 14) { const cut = w.length > 2 ? 2 : 1; el("tspan", {x:AX + 18, dy:-3}, tx).textContent = w.slice(0,cut).join(" "); el("tspan", {x:AX + 18, dy:17}, tx).textContent = w.slice(cut).join(" "); }
+    else tx.textContent = a.t;
+  });
+  ROWS.forEach(r => {
+    el("rect", {x:MX, y:MY + (r.n-1)*RH, width:3*CW, height:RH, fill:r.n % 2 ? TINT : "#fff"}, svg);
+    el("text", {x:34, y:cy(r.n) + 8, "font-size":24, "font-weight":900, fill:INK, "font-family":"Bodoni Moda"}, svg).textContent = r.n;
+    el("text", {x:58, y:cy(r.n) + 6, "font-size":16, "font-weight":700, fill:INK, "font-family":"Manrope"}, svg).textContent = r.t;
+  });
+  for (let i = 1; i < 5; i++) el("line", {x1:MX, x2:MX + 3*CW, y1:MY + i*RH, y2:MY + i*RH, stroke:INK, "stroke-width":1, opacity:.25}, svg);
+  for (let j = 1; j < 3; j++) el("line", {x1:MX + j*CW, x2:MX + j*CW, y1:MY, y2:MY + 5*RH, stroke:INK, "stroke-width":2.5}, svg);
+  el("rect", {x:MX, y:MY, width:3*CW, height:5*RH, fill:"none", stroke:INK, "stroke-width":4}, svg);
+  el("text", {x:12, y:MY + 2.5*RH, "font-size":12, "font-weight":800, "letter-spacing":2, fill:INK, "font-family":"Manrope", transform:"rotate(-90 12 " + (MY + 2.5*RH) + ")", "text-anchor":"middle"}, svg).textContent = "FASES ALACT";
+}
+
+function drawData(){
+  const gE = el("g", {}, svg), gN = el("g", {}, svg);
+  edgesEl = []; nodesEl = {};
+  const A = analyse(L); L.A = A;
+  A.seq.forEach((s, i) => {
+    if (i === 0) { edgesEl.push(null); return; }
+    const p = A.seq[i-1], x1 = cx(p.no), y1 = cy(p.al), x2 = cx(s.no), y2 = cy(s.al);
+    const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
+    const r1 = radius(A.cells[p.key].ex.length) + 3, r2 = radius(A.cells[s.key].ex.length) + 6;
+    const sx = x1 + dx/len*r1, sy = y1 + dy/len*r1, ex = x2 - dx/len*r2, ey = y2 - dy/len*r2;
+    const bend = (i % 2 ? 1 : -1) * Math.min(60, len * .22);
+    const qx = (sx + ex)/2 - dy/len*bend, qy = (sy + ey)/2 + dx/len*bend;
+    edgesEl.push(el("path", {d:"M"+sx+" "+sy+" Q"+qx+" "+qy+" "+ex+" "+ey, class:"edge hidden", "marker-end":"url(#mxAh)"}, gE));
+  });
+  Object.keys(A.cells).forEach(k => {
+    const c = A.cells[k], r = radius(c.ex.length);
+    const g = el("g", {class:"node hidden", tabindex:0, role:"button", "aria-label":ROWS[c.al-1].t + " por " + COLS[c.no-1].t + ", " + c.ex.length + " extractos"}, gN);
+    el("circle", {cx:cx(c.no), cy:cy(c.al), r:r + 2, class:"ring"}, g);
+    el("circle", {cx:cx(c.no), cy:cy(c.al), r:r, class:"disc"}, g);
+    el("text", {x:cx(c.no), y:cy(c.al) + 6, "text-anchor":"middle", "font-size":17, class:"num"}, g).textContent = c.steps[0];
+    // Insignia de regreso: pasos posteriores en que la trayectoria vuelve a esta celda
+    if (c.steps.length > 1) {
+      const bx = cx(c.no) + r * .62, by = cy(c.al) - r - 14;
+      const bg = el("g", {class:"ret"}, g);
+      const br = el("rect", {x:bx, y:by, height:24, width:40, fill:"#fff", stroke:INK, "stroke-width":2.5}, bg);
+      const bt = el("text", {x:bx + 7, y:by + 17, "font-size":14, "font-weight":800, fill:INK, "font-family":"Manrope"}, bg);
+      g._ret = {bg, br, bt};
+    }
+    g.addEventListener("click", () => { stop(); selectCell(k); });
+    g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); stop(); selectCell(k); } });
+    nodesEl[k] = g;
+  });
+}
+
+function applyReveal(animate){
+  const A = L.A, seen = new Set();
+  A.seq.forEach((s, i) => { if (i < revealed) seen.add(s.key); });
+  Object.keys(nodesEl).forEach(k => {
+    const g = nodesEl[k], show = seen.has(k), was = !g.classList.contains("hidden");
+    g.classList.toggle("hidden", !show);
+    if (show && !was && animate && !reduce) { g.classList.remove("pop"); void g.getBoundingClientRect(); g.classList.add("pop"); }
+    if (g._ret) {
+      const back = A.cells[k].steps.slice(1).filter(n => n <= revealed);
+      g._ret.bg.style.display = back.length ? "" : "none";
+      if (back.length) { const t = "también " + back.join(", "); g._ret.bt.textContent = t; g._ret.br.setAttribute("width", 14 + t.length * 8.1); }
+    }
+  });
+  edgesEl.forEach((p, i) => {
+    if (!p) return;
+    const show = i < revealed, was = !p.classList.contains("hidden");
+    p.classList.toggle("hidden", !show);
+    if (show && !was && animate && !reduce) {
+      const len = p.getTotalLength();
+      p.style.transition = "none"; p.style.strokeDasharray = len; p.style.strokeDashoffset = len;
+      void p.getBoundingClientRect();
+      p.style.transition = "stroke-dashoffset .7s ease"; p.style.strokeDashoffset = 0;
+      setTimeout(() => { p.style.strokeDasharray = ""; p.style.strokeDashoffset = ""; p.style.transition = ""; }, 800);
+    }
+  });
+  const total = A.seq.length;
+  bar.style.width = (revealed / total * 100) + "%";
+  stepinfo.textContent = "Paso " + revealed + " de " + total;
+  $("mxPrev").disabled = revealed <= 0; $("mxNext").disabled = revealed >= total;
+}
+function setFocus(keys, idx){
+  Object.keys(nodesEl).forEach(k => { nodesEl[k].classList.toggle("sel", !!keys && keys.length === 1 && keys[0] === k); nodesEl[k].classList.toggle("dim", !!keys && !keys.includes(k)); });
+  edgesEl.forEach((p, i) => { if (!p) return; p.classList.toggle("hot", !!idx && idx.includes(i)); p.classList.toggle("dim", !!idx && !idx.includes(i)); });
+}
+function cards(list, d0){
+  return list.map((x, i) => '<div class="mx-ex" style="animation-delay:' + (d0 + i*90) + 'ms"><div class="top"><span>Extracto ' + x.idx + ' de ' + L.ex.length + ' · ' + x.id + '</span>' + x.codes.map(c => '<span class="mx-chip">' + (ES[c] || c) + '</span>').join("") + '</div><p>' + esc(x.text) + '</p></div>').join("");
+}
+function listSteps(a){ return a.length === 1 ? "el paso " + a[0] : "los pasos " + a.slice(0, -1).join(", ") + " y " + a[a.length - 1]; }
+function selectCell(k){
+  const A = L.A;
+  if (revealed < A.seq.length) { revealed = A.seq.length; applyReveal(false); }
+  const c = A.cells[k], idx = [];
+  A.seq.forEach((s, i) => { if (s.key === k) { idx.push(i); if (i + 1 < A.seq.length) idx.push(i + 1); } });
+  setFocus([k], idx);
+  const row = ROWS[c.al-1], col = COLS[c.no-1];
+  panel.innerHTML = '<h3>' + row.t + ' × ' + col.t + '</h3><p class="meta">' + c.ex.length + (c.ex.length === 1 ? ' extracto' : ' extractos') + ' en esta celda · la trayectoria pasa por aquí en ' + listSteps(c.steps) + '</p><p class="desc"><b>' + row.t + '.</b> ' + row.d + '<br><b>' + col.t + '.</b> ' + col.d + '</p>' + cards(c.ex, 120);
+  panel.scrollTop = 0;
+}
+function showStep(i){
+  const A = L.A, s = A.seq[i-1]; if (!s) return;
+  const before = A.cells[s.key].steps.filter(n => n < i);
+  setFocus([s.key], i - 1 > 0 ? [i - 1] : []);
+  const row = ROWS[s.al-1], col = COLS[s.no-1];
+  panel.innerHTML = '<h3>Paso ' + i + '. ' + row.t + ' × ' + col.t + '</h3><p class="meta">' + (before.length ? 'La trayectoria vuelve a esta celda: ya había pasado por ella en ' + listSteps(before) + '.' : 'Primera vez en esta celda.') + '</p><p class="desc"><b>' + row.t + '.</b> ' + row.d + '<br><b>' + col.t + '.</b> ' + col.d + '</p>' + cards(s.ex, 100);
+  panel.scrollTop = 0;
+}
+function emptyPanel(){
+  panel.innerHTML = '<h3>' + L.name + '</h3><p class="meta"><b>' + L.topic + '</b> · enfoque ' + L.approach.toLowerCase() + ' · ' + L.ex.length + ' extractos' + (L.A.skipped ? ', ' + L.A.skipped + ' sin ubicar' : '') + '</p><p class="ctxt">' + CTX[L.key] + '</p><p class="desc">Cada nodo lleva el número del paso en que la trayectoria llega a esa celda; si vuelve a ella, el recuadro «también» indica en qué pasos. Toca un nodo para leer sus extractos, o usa Reproducir para recorrer la trayectoria paso a paso.</p>';
+  setFocus(null, null); panel.scrollTop = 0;
+}
+function miniSVG(lb, uid){
+  const A = lb.A, x0 = 6, y0 = 6, cw = 46, rh = 21;
+  let t = '<svg viewBox="0 0 150 117" aria-hidden="true"><defs><marker id="mxm' + uid + '" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker></defs>';
+  for (let r = 0; r < 5; r++) t += '<rect x="' + x0 + '" y="' + (y0 + r*rh) + '" width="' + 3*cw + '" height="' + rh + '" fill="currentColor" fill-opacity="' + (r % 2 ? 0 : .08) + '" stroke="currentColor" stroke-opacity=".35" stroke-width=".6"/>';
+  for (let c = 1; c < 3; c++) t += '<line x1="' + (x0 + c*cw) + '" x2="' + (x0 + c*cw) + '" y1="' + y0 + '" y2="' + (y0 + 5*rh) + '" stroke="currentColor" stroke-opacity=".5" stroke-width=".8"/>';
+  const px = k => x0 + (k - .5)*cw, py = k => y0 + (k - .5)*rh;
+  A.seq.forEach((q, i) => {
+    if (!i) return; const a = A.seq[i-1];
+    const x1 = px(a.no), y1 = py(a.al), x2 = px(q.no), y2 = py(q.al), dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
+    const sx = x1 + dx/len*5, sy = y1 + dy/len*5, ex = x2 - dx/len*6, ey = y2 - dy/len*6;
+    const bend = (i % 2 ? 1 : -1) * Math.min(14, len*.2);
+    t += '<path d="M' + sx + ' ' + sy + ' Q' + ((sx + ex)/2 - dy/len*bend) + ' ' + ((sy + ey)/2 + dx/len*bend) + ' ' + ex + ' ' + ey + '" fill="none" stroke="currentColor" stroke-width=".9" opacity=".75" marker-end="url(#mxm' + uid + ')"/>';
+  });
+  Object.values(A.cells).forEach(c => { t += '<circle cx="' + px(c.no) + '" cy="' + py(c.al) + '" r="' + (3.2 + 1.2*Math.sqrt(c.ex.length - 1)) + '" fill="currentColor"/>'; });
+  return t + '</svg>';
+}
+function coverage(lb){ const a = new Set(), n = new Set(); Object.values(lb.A.cells).forEach(c => { a.add(c.al); n.add(c.no); }); return a.size + "/5 fases · " + n.size + "/3 etapas"; }
+function buildMinis(){
+  const box = $("mxMinis"); box.innerHTML = "";
+  DATA.forEach((lb, i) => {
+    if (lb.p !== L.p) return;
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "mx-mini"; b.setAttribute("aria-pressed", lb === L ? "true" : "false");
+    b.innerHTML = miniSVG(lb, i) + "<b>Bitácora " + lb.n + "</b><span>" + lb.topic + "</span><small>" + lb.approach + "</small><small>" + lb.ex.length + " extractos · " + coverage(lb) + "</small>";
+    b.addEventListener("click", () => load(i));
+    b.addEventListener("keydown", e => { if (e.key === " " || e.key === "Enter") e.stopPropagation(); });
+    box.appendChild(b);
+  });
+}
+function stop(){ playing = false; clearTimeout(timer); $("mxPlay").textContent = (L && revealed > 0 && revealed < L.A.seq.length) ? "Continuar" : "Reproducir"; }
+function step(d){ revealed = Math.max(0, Math.min(L.A.seq.length, revealed + d)); applyReveal(d > 0); if (revealed === 0) emptyPanel(); else showStep(revealed); }
+function tick(){ if (!playing) return; if (revealed >= L.A.seq.length) { stop(); return; } step(1); timer = setTimeout(tick, reduce ? 1800 : 2600); }
+function play(){ if (playing) { stop(); return; } if (revealed >= L.A.seq.length) { revealed = 0; applyReveal(false); } playing = true; $("mxPlay").textContent = "Pausar"; tick(); }
+function showAll(){ stop(); revealed = L.A.seq.length; applyReveal(true); emptyPanel(); $("mxPlay").textContent = "Reproducir"; }
+function load(i){
+  stop(); L = DATA[i];
+  [...tabsEl.children].forEach(b => b.setAttribute("aria-selected", b.dataset.p === L.p ? "true" : "false"));
+  drawFrame(); drawData(); buildMinis();
+  revealed = L.A.seq.length; applyReveal(false); emptyPanel();
+  Object.values(nodesEl).forEach((g, n) => { if (!reduce) { g.style.animationDelay = (n * 70) + "ms"; g.classList.add("pop"); } });
+  $("mxPlay").textContent = "Reproducir";
+}
+Object.keys(CASES).forEach(pk => {
+  const b = document.createElement("button");
+  b.type = "button"; b.setAttribute("role", "tab"); b.dataset.p = pk;
+  b.innerHTML = "Caso " + pk + "<small>" + CASES[pk] + " · 3 bitácoras</small>";
+  b.addEventListener("click", () => load(DATA.findIndex(x => x.p === pk)));
+  tabsEl.appendChild(b);
+});
+$("mxPlay").addEventListener("click", play);
+$("mxPrev").addEventListener("click", () => { stop(); step(-1); });
+$("mxNext").addEventListener("click", () => { stop(); step(1); });
+$("mxAll").addEventListener("click", showAll);
+// Space/Enter on matrix buttons must not advance the deck
+document.querySelectorAll("#mx button").forEach(b => b.addEventListener("keydown", e => { if (e.key === " " || e.key === "Enter") e.stopPropagation(); }));
+DATA.forEach(lb => { lb.A = analyse(lb); });
+load(0);
+})();
+
+/* ===========================================
+   ÍNDICE: secciones → índice de slide (por aria-label)
+   Para agregar una sección, suma un objeto aquí.
+   =========================================== */
+(() => {
+  const SECTIONS = [
+    { n: '00', t: 'Inicio', d: 'Portada, apertura e índice', target: 'Portada', top: false },
+    { n: '01', t: 'Identidad docente', d: 'Rasgos, tensiones y tercer espacio', target: 'Sección 1', top: true },
+    { n: '02', t: 'La raíz tradicional', d: 'Herencias de la formación científica', target: 'Sección 2', top: true },
+    { n: '03', t: 'Mirar el aula', d: 'Interacciones, noticing y reflexión', target: 'Sección 3', top: true },
+    { n: '04', t: 'La experiencia', d: 'Bitácora reflexiva y codificación', target: 'Sección 4', top: true },
+    { n: '05', t: 'Resultados', d: 'Trayectorias de tres casos y conclusiones', target: 'Sección 5', top: true },
+    { n: '06', t: 'Cierre', d: 'Síntesis, agradecimientos y contacto', target: 'Noticing y reflexión se constituyen mutuamente', top: true }
+  ];
+  const slides = [...document.querySelectorAll('.slide')];
+  const idxOf = label => slides.findIndex(s => s.getAttribute('aria-label') === label);
+  SECTIONS.forEach(s => { s.i = idxOf(s.target); });
+  const valid = SECTIONS.filter(s => s.i >= 0);
+  const stop = e => { if (e.key === ' ' || e.key === 'Enter') e.stopPropagation(); };
+
+  // Agenda slide
+  const agenda = document.getElementById('agendaList');
+  valid.filter(s => s.top).forEach(s => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.innerHTML = '<span class="an">' + s.n + '</span><span><span class="at">' + s.t + '</span><span class="ad">' + s.d + '</span></span><span class="ak">Diap. ' + (s.i + 1) + ' →</span>';
+    b.addEventListener('click', () => deck.show(s.i));
+    b.addEventListener('keydown', stop);
+    agenda.appendChild(b);
+  });
+
+  // Floating panel
+  const toc = document.getElementById('toc'), list = document.getElementById('tocList'), btn = document.getElementById('tocBtn');
+  const agendaIdx = idxOf('Índice');
+  const items = valid.map(s => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.innerHTML = '<span class="n">' + s.n + '</span><span><span class="t">' + s.t + '</span><span class="d">' + s.d + '</span></span><span class="k">' + (s.i + 1) + '</span>';
+    b.addEventListener('click', () => { deck.show(s.i); close(); });
+    b.addEventListener('keydown', stop);
+    list.appendChild(b);
+    return { b, s };
+  });
+  function markCurrent(){
+    let cur = null;
+    valid.forEach(s => { if (deck.current >= s.i) cur = s; });
+    items.forEach(({ b, s }) => b.classList.toggle('current', s === cur));
+  }
+  function open(){ markCurrent(); toc.classList.add('open'); document.body.classList.add('toc-open'); (list.querySelector('.current') || list.firstChild).focus(); }
+  function close(){ toc.classList.remove('open'); document.body.classList.remove('toc-open'); btn.focus(); }
+  const toggle = () => toc.classList.contains('open') ? close() : open();
+  btn.addEventListener('click', toggle);
+  btn.addEventListener('keydown', stop);
+  document.getElementById('tocClose').addEventListener('click', close);
+  toc.addEventListener('click', e => { if (e.target === toc) close(); });
+  document.addEventListener('keydown', e => {
+    if (document.body.classList.contains('editing')) return;
+    if (e.key === 'Escape' && toc.classList.contains('open')) close();
+    else if (e.key === 'i' || e.key === 'I') { e.preventDefault(); toggle(); }
+  });
+  // Section openers: clicking the panel numeral returns to the agenda
+  if (agendaIdx >= 0) document.querySelectorAll('.opener .panel').forEach(p => { p.style.cursor = 'pointer'; p.title = 'Volver al índice'; p.addEventListener('click', () => deck.show(agendaIdx)); });
+})();
+/* ===========================================
+   INLINE EDITING
+   Hover top-left corner or press E. Ctrl/Cmd+S saves a copy.
+   Edits auto-save in this browser (localStorage).
+   =========================================== */
+const editor = {
+  isActive: false,
+  key: 'mapeo-reflexivo-edits-v1',
+  targets() { return [...document.querySelectorAll('.slide h1, .slide h2, .slide h3, .slide p, .slide blockquote, .slide .label, .slide .eyebrow, .slide .pill, .slide span, .slide b')].filter(el => !el.closest('.mx-panel, .mx-controls, .mx-tabs, .mx-minis, .agenda')); },
+  toggleEditMode() {
+    this.isActive = !this.isActive;
+    document.body.classList.toggle('editing', this.isActive);
+    document.getElementById('editToggle').classList.toggle('active', this.isActive);
+    document.getElementById('editToggle').textContent = this.isActive ? 'Listo' : 'Editar';
+    this.targets().forEach(el => el.setAttribute('contenteditable', this.isActive ? 'true' : 'false'));
+    if (!this.isActive) this.save();
+  },
+  save() {
+    try { localStorage.setItem(this.key, document.getElementById('deckStage').innerHTML); } catch (e) {}
+  },
+  restore() {
+    try { const h = localStorage.getItem(this.key); if (h) { document.getElementById('deckStage').innerHTML = h; } } catch (e) {}
+  },
+  download() {
+    this.targets().forEach(el => el.removeAttribute('contenteditable'));
+    const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+    a.download = 'index.html'; a.click();
+  }
+};
+const editToggle = document.getElementById('editToggle');
+const hotzone = document.getElementById('editHotzone');
+let hideTimeout = null;
+editToggle.addEventListener('click', () => editor.toggleEditMode());
+hotzone.addEventListener('click', () => editor.toggleEditMode());
+hotzone.addEventListener('mouseenter', () => { clearTimeout(hideTimeout); editToggle.classList.add('show'); });
+hotzone.addEventListener('mouseleave', () => { hideTimeout = setTimeout(() => { if (!editor.isActive) editToggle.classList.remove('show'); }, 400); });
+editToggle.addEventListener('mouseenter', () => clearTimeout(hideTimeout));
+editToggle.addEventListener('mouseleave', () => { hideTimeout = setTimeout(() => { if (!editor.isActive) editToggle.classList.remove('show'); }, 400); });
+document.addEventListener('keydown', e => {
+  const editingText = e.target.getAttribute && e.target.getAttribute('contenteditable') === 'true';
+  if ((e.key === 'e' || e.key === 'E') && !editingText) editor.toggleEditMode();
+  if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); editor.save(); editor.download(); }
+});
+document.addEventListener('input', () => { if (editor.isActive) editor.save(); });
+</script>
+</body>
+</html>
