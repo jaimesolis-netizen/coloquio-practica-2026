@@ -118,6 +118,12 @@ img, video, canvas, svg { max-width: 100%; max-height: 100%; }
 .tn-row { flex: 1; display: grid; grid-template-columns: 62px 1fr; align-items: center; gap: 12px; font-size: 25px; line-height: 1.3; padding: 10px 0; border-bottom: 2px solid currentColor; border-bottom-color: color-mix(in srgb, currentColor 25%, transparent); }
 .tn-row:last-child { border-bottom: 0; }
 .tn-row b { font-family: var(--serif); font-weight: 900; font-size: 56px; line-height: 1; }
+/* Para la discusión 1/2: tensiones en tres grupos compactos */
+.dq-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-top: 22px; flex: 1; }
+.dq-g { display: flex; flex-direction: column; justify-content: space-between; gap: 18px; padding-bottom: 24px; }
+.dq-g .label { font-size: 19px; padding-bottom: 8px; border-bottom: 2px solid var(--rule-soft); }
+.dq-t { flex: 1; display: grid; grid-template-columns: 46px 1fr; align-content: center; gap: 8px; font-size: 24px; line-height: 1.32; }
+.dq-t b { font-family: var(--serif); font-weight: 900; font-size: 44px; line-height: 1; }
 /* ===========================================
    SECTION OPENER (ink panel + jumbo numeral)
    =========================================== */
@@ -1094,6 +1100,61 @@ body.editing [contenteditable="true"] { outline: 2px dashed rgba(31, 74, 59, .5)
   </div>
 </section>
 
+<!-- =========================================================
+     PARA LA DISCUSIÓN 1/2 · LA TRÍADA FORMATIVA
+     ========================================================= -->
+<section class="slide" aria-label="Para la discusión: la tríada formativa">
+  <div class="pad">
+    <div class="head reveal d1"><h2 class="hl" style="font-size:72px">¿Cómo concertamos la tríada?</h2><span class="eyebrow">Para la discusión · 1 de 2</span></div>
+    <div style="display:grid;grid-template-columns:660px 1fr;gap:40px;flex:1;min-height:0">
+      <div class="tile ink reveal d2" style="display:flex;flex-direction:column;padding:32px 40px">
+        <svg viewBox="0 0 580 340" style="width:100%;height:auto" font-family="Manrope" aria-label="Tríada: docente en formación, tutor o tutora de la universidad y mentor o mentora de la escuela">
+          <polygon points="290,92 70,250 510,250" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="10 10"/>
+          <rect x="175" y="170" width="230" height="56" fill="#fff"/>
+          <text x="290" y="205" text-anchor="middle" font-size="18" font-weight="800" letter-spacing="1.5" fill="#1F4A3B">TERCER ESPACIO</text>
+          <g font-family="Bodoni Moda" font-weight="900" font-size="40" text-anchor="middle">
+            <rect x="250" y="52" width="80" height="80" fill="#fff"/><text x="290" y="107" fill="#1F4A3B">E</text>
+            <rect x="30" y="210" width="80" height="80" fill="#fff"/><text x="70" y="265" fill="#1F4A3B">T</text>
+            <rect x="470" y="210" width="80" height="80" fill="#fff"/><text x="510" y="265" fill="#1F4A3B">M</text>
+          </g>
+          <g font-size="16" font-weight="800" fill="#fff" letter-spacing="1" text-anchor="middle">
+            <text x="290" y="34">DOCENTE EN FORMACIÓN</text>
+            <text x="70" y="314">TUTOR/A</text><text x="70" y="334" font-weight="500" letter-spacing="0">universidad</text>
+            <text x="510" y="314">MENTOR/A</text><text x="510" y="334" font-weight="500" letter-spacing="0">escuela</text>
+          </g>
+        </svg>
+        <p style="font-family:var(--serif);font-weight:800;font-size:38px;line-height:1.14;margin-top:auto">En la tríada del docente en formación, tutor/a y mentor/a, ¿de qué manera concertamos encuentros que busquen conciliar su formación en este tercer espacio?</p>
+      </div>
+      <div class="reveal d3" style="display:flex;flex-direction:column;min-height:0">
+        <div class="label" style="border-bottom:4px solid var(--ink);padding-bottom:12px">Las tensiones que esos encuentros tendrían que atender</div>
+        <div class="dq-grid">
+<div class="dq-g "><div class="label">Identidad y autoridad</div><div class="dq-t"><b>1</b><span>Aún se siente estudiante y se invisibiliza ante otros docentes</span></div><div class="dq-t"><b>2</b><span>Teme construir y validar su figura de autoridad</span></div><div class="dq-t"><b>8</b><span>No sabe qué postura tomar con los estudiantes</span></div></div><div class="dq-g "><div class="label">Saber y competencia</div><div class="dq-t"><b>3</b><span>Se siente incompetente en el saber disciplinar y pedagógico</span></div><div class="dq-t"><b>4</b><span>Ve discrepancias entre sus teorías, la literatura y la experiencia</span></div><div class="dq-t"><b>9</b><span>Siente inseguridad para posicionarse ante el currículo</span></div></div><div class="dq-g "><div class="label">Contexto institucional</div><div class="dq-t"><b>5</b><span>Formadores, tutores y directivos entienden el conocimiento de modos distintos</span></div><div class="dq-t"><b>6</b><span>Criterios contradictorios entre universidad y centro de práctica</span></div><div class="dq-t"><b>7</b><span>Le preocupa que el tiempo no alcance para altos estándares</span></div></div>
+        </div>
+        <p class="small" style="border-top:4px solid var(--ink);padding-top:14px;margin-top:auto"><b style="font-weight:800">Vanegas (2016):</b> en los primeros años, procesos reflexivos de identificación con la profesión; en los últimos, de identización. <span class="cite">Tensiones de Pillen et al. (2013), recogidas por Vanegas y Fuentealba (2019).</span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     PARA LA DISCUSIÓN 2/2 · FORMACIÓN DE FORMADORES
+     ========================================================= -->
+<section class="slide" aria-label="Para la discusión: formación de formadores">
+  <div class="pad">
+    <div class="head reveal d1"><h2 class="hl" style="font-size:72px">¿Qué reflexión propiciamos?</h2><span class="eyebrow">Para la discusión · 2 de 2</span></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:34px;flex:1">
+      <div class="tile ink reveal d2" style="display:flex;flex-direction:column;padding:48px 52px">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start"><span class="pill">Formación de formadores</span><span style="font-family:var(--serif);font-weight:900;font-size:150px;line-height:.75;opacity:.25">?</span></div>
+        <p style="font-family:var(--serif);font-weight:800;font-size:54px;line-height:1.1;letter-spacing:-.01em;margin-top:auto">¿En qué medida nuestras prácticas como docentes formadores de profesores propician una reflexión pedagógica sin caer en la «puesta de anteojeras» en el desarrollo estudiantil?</p>
+      </div>
+      <div class="tile paper reveal d3" style="display:flex;flex-direction:column;padding:48px 52px">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start"><span class="pill">Tutorías de práctica</span><span style="font-family:var(--serif);font-weight:900;font-size:150px;line-height:.75;opacity:.2">?</span></div>
+        <p style="font-family:var(--serif);font-weight:800;font-size:58px;line-height:1.1;letter-spacing:-.01em;margin-top:auto">¿Cómo avanzan las tutorías de prácticas hacia enfoques de enseñanza interdisciplinarios?</p>
+      </div>
+    </div>
+  </div>
+</section>
+
 <!-- Membrete institucional (fuera de las slides, dentro del stage) -->
 <div class="brandbar" aria-label="Logos institucionales">
   <img src="assets/logos/ud.png" alt="Universidad Distrital Francisco José de Caldas">
@@ -1450,7 +1511,8 @@ load(0);
     { n: '03', t: 'Mirar el aula', d: 'Interacciones, noticing y reflexión', target: 'Sección 3', top: true },
     { n: '04', t: 'La experiencia', d: 'Bitácora reflexiva y codificación', target: 'Sección 4', top: true },
     { n: '05', t: 'Resultados', d: 'Trayectorias de tres casos y conclusiones', target: 'Sección 5', top: true },
-    { n: '06', t: 'Cierre', d: 'Síntesis, agradecimientos y contacto', target: 'Noticing y reflexión se constituyen mutuamente', top: true }
+    { n: '06', t: 'Cierre', d: 'Síntesis, agradecimientos y contacto', target: 'Noticing y reflexión se constituyen mutuamente', top: true },
+    { n: '07', t: 'Para la discusión', d: 'La tríada formativa y la formación de formadores', target: 'Para la discusión: la tríada formativa', top: false }
   ];
   const slides = [...document.querySelectorAll('.slide')];
   const idxOf = label => slides.findIndex(s => s.getAttribute('aria-label') === label);
