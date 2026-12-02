@@ -224,7 +224,7 @@ img, video, canvas, svg { max-width: 100%; max-height: 100%; }
 .agenda .ad { display: block; font-family: var(--sans); font-weight: 500; font-size: 22px; margin-top: 8px; opacity: .85; }
 .agenda .ak { font-weight: 800; font-size: 20px; letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; }
 
-.toc-btn { position: fixed; right: 96px; top: 10px; z-index: 1002; border: 0; background: var(--ink); color: #fff; font: 800 13px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; padding: 9px 14px; cursor: pointer; opacity: .9; }
+.toc-btn { position: fixed; right: 96px; top: 10px; z-index: 1002; border: 2px solid #fff; background: var(--ink); color: #fff; font: 800 13px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; padding: 9px 14px; cursor: pointer; opacity: .9; }
 .toc-btn:hover, .toc-btn:focus-visible { opacity: 1; }
 body.toc-open .toc-btn, body.toc-open .counter { visibility: hidden; }
 .toc { position: fixed; inset: 0; z-index: 1003; background: rgba(15, 40, 32, .55); display: flex; justify-content: flex-end; opacity: 0; pointer-events: none; transition: opacity .3s ease; }
@@ -286,11 +286,21 @@ body.editing [contenteditable="true"] { outline: 2px dashed rgba(31, 74, 59, .5)
      02 · MENTI (apertura participativa)
      ========================================================= -->
 <section class="slide ink" aria-label="Pregunta inicial">
-  <div class="pad" style="justify-content:center;align-items:center;text-align:center;gap:56px">
-    <div class="eyebrow reveal d1">Antes de empezar</div>
-    <div class="orn reveal d2" style="width:1400px"><span>Mentimeter</span></div>
-    <h2 class="hl-lg reveal d3" style="width:1500px;font-size:150px">Abramos la conversación</h2>
-    <p class="lede reveal d4" style="opacity:.85">Ingresa en menti.com con el código de la sesión</p>
+  <div class="pad" style="flex-direction:row;align-items:center;gap:90px">
+    <div style="flex:1;display:flex;flex-direction:column;gap:44px">
+      <div class="eyebrow reveal d1">Antes de empezar</div>
+      <h2 class="hl-lg reveal d2" style="font-size:140px">Abramos la conversación</h2>
+      <div class="rule reveal d3" style="width:200px"></div>
+      <p class="lede reveal d3" style="font-size:36px">Escanea el código con tu teléfono o entra a <b style="font-weight:800">menti.com</b> e ingresa el código.</p>
+    </div>
+    <!-- Tarjeta Mentimeter: QR + código de la sesión -->
+    <div class="reveal d3" style="width:620px;flex:none;background:#fff;color:var(--ink);padding:46px 46px 40px;display:flex;flex-direction:column;align-items:center;gap:26px">
+      <img src="assets/menti-qr.png" alt="Código QR para entrar a la sesión de Mentimeter" style="width:500px;height:500px;max-width:none;max-height:none;display:block;image-rendering:pixelated">
+      <div style="text-align:center">
+        <div style="font-family:var(--sans);font-weight:500;font-size:40px;letter-spacing:.01em">menti.com</div>
+        <div style="font-family:var(--serif);font-weight:900;font-size:86px;line-height:1;letter-spacing:.01em;margin-top:6px;white-space:nowrap">8600 6530</div>
+      </div>
+    </div>
   </div>
 </section>
 
