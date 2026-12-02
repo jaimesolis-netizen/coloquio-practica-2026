@@ -7,6 +7,7 @@ Presentación del Prof. Jaime Solís Pinilla (PUCV) para el V Coloquio de Práct
 Abre el enlace de GitHub Pages del repositorio (Settings → Pages) o, sin conexión, abre `index.html` en el navegador.
 
 - Flechas o barra espaciadora: avanzar y retroceder
+- Tecla **F** o botón **Pantalla completa**: presentar a pantalla completa (Esc o F para salir)
 - Tecla **I** o botón **Índice**: ir a una sección
 - Diapositiva de resultados: matriz interactiva (casos, bitácoras, Reproducir)
 
